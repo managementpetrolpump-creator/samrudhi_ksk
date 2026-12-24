@@ -1,0 +1,7 @@
+"use client";
+import { FormEvent,useState } from "react";
+export default function UserCreateForm() {
+ const [name,setName]=useState("");const [username,setUsername]=useState("");const [password,setPassword]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState("");
+ async function submit(e:FormEvent){e.preventDefault();setMessage("");setError("");const r=await fetch("/api/users",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,username,password})});const d=await r.json();if(!r.ok){setError(d.message||"Unable to create user");return;}setMessage("Supervisor account created.");setName("");setUsername("");setPassword("");}
+ return <form onSubmit={submit} className="max-w-xl space-y-4 rounded-xl border bg-white p-5"><label className="block text-sm">Full name<input required value={name} onChange={e=>setName(e.target.value)} className="mt-1 w-full rounded-lg border p-3"/></label><label className="block text-sm">Username<input required value={username} onChange={e=>setUsername(e.target.value)} className="mt-1 w-full rounded-lg border p-3"/></label><label className="block text-sm">Temporary password<input required minLength={12} type="password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-lg border p-3"/></label>{message&&<p className="text-sm text-green-700">{message}</p>}{error&&<p className="text-sm text-red-700">{error}</p>}<button className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white">Create supervisor</button></form>;
+}

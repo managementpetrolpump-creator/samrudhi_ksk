@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import connectDB from "@/server/db/mongodb";
+import { apiRequireRole } from "@/server/permissions";
+import { getSession } from "@/server/auth";
+import PumpSettings from "@/server/models/PumpSettings";
+
+export async function GET() {
+  await connectDB();
+  const user = await getSession();
+  if (!user) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
+  const settings = await PumpSettings.findOne({ key: "main" });
+  return NextResponse.json({
+    MS: settings?.msPricePaise ? settings.msPricePaise / 100 : 0,
+    HSD: settings?.hsdPricePaise ? settings.hsdPricePaise / 100 : 0,
+    msStockLitres: settings?.msStockLitres ?? 0,
+    hsdStockLitres: settings?.hsdStockLitres ?? 0,
+    msDensity: settings?.msDensity ?? 743.3,
+    hsdDensity: settings?.hsdDensity ?? 840.2,
+  });
+}
+
+export async function PUT(request: NextRequest) {
+  const access = await apiRequireRole("owner");
+  if (access.response) return access.response;
+  const parsed = z.object({
+    MS: z.number().positive(),
+    HSD: z.number().positive(),
+  }).safeParse(await request.json());
+  if (!parsed.success) return NextResponse.json({ message: "Enter valid MS and HSD prices." }, { status: 400 });
+  await connectDB();
+  const settings = await PumpSettings.findOneAndUpdate(
+    { key: "main" },
+    { msPricePaise: Math.round(parsed.data.MS * 100), hsdPricePaise: Math.round(parsed.data.HSD * 100) },
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true },
+  );
+  return NextResponse.json({ success: true, MS: settings.msPricePaise / 100, HSD: settings.hsdPricePaise / 100 });
+}
