@@ -12,6 +12,10 @@ const reportRecordSchema = z.object({
   closingCounterCashPaise: z.number(),
   bankDepositPaise: z.number(),
   counterAfterDepositPaise: z.number(),
+  salaryPaidPaise: z.number(),
+  salaryCashPaise: z.number(),
+  salaryOnlinePaise: z.number(),
+  counterAfterSalaryPaise: z.number(),
 });
 
 export const reportSummarySchema = z.object({
@@ -21,6 +25,9 @@ export const reportSummarySchema = z.object({
   onlineCollection: z.number(),
   cashDeposits: z.number(),
   onlineDeposits: z.number(),
+  salaryPaid: z.number(),
+  salaryCashPaid: z.number(),
+  salaryOnlinePaid: z.number(),
   records: z.array(reportRecordSchema),
 });
 
