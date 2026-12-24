@@ -33,6 +33,7 @@ const supervisorLinks = [
   ["Bank Deposits", "/supervisor/deposits", Landmark],
   ["Stock & Price", "/supervisor/stock", PackageSearch],
   ["Employees", "/supervisor/employees", Users],
+  ["Salary Records", "/supervisor/salaries", WalletCards],
 ] as const;
 
 export default function DashboardShell({ role, name, children }: { role: "owner" | "supervisor"; name: string; children: React.ReactNode }) {

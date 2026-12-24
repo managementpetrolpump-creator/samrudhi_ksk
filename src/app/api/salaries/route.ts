@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import connectDB from "@/server/db/mongodb";
-import { apiRequireRole } from "@/server/permissions";
+import { apiRequireStaff } from "@/server/permissions";
 import SalaryRecord from "@/server/models/SalaryRecord";
 
 const schema = z.object({
@@ -15,7 +15,7 @@ const schema = z.object({
 });
 
 export async function GET() {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   await connectDB();
   const records = await SalaryRecord.find().sort({ month: -1, createdAt: -1 }).limit(300).lean();
@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ message: "Invalid salary details." }, { status: 400 });
