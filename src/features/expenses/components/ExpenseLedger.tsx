@@ -568,9 +568,9 @@ export default function ExpenseLedger() {
         <div className="mt-5">
           <div className="mb-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
             <section className="app-card h-fit self-start p-4">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div><h2 className="font-bold text-slate-800">Party balances</h2><p className="mt-1 text-xs text-slate-400">Search and review all parties</p></div>
-                <div className="flex items-center gap-2">
+                <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
                   <button type="button" onClick={() => { setCategory("party_credit_purchase"); setShowAddCredit(value => !value); setPartyName(""); setAmount(""); setDescription(""); }} className="primary-button whitespace-nowrap">Add Credit</button>
                   <div className="flex rounded-lg border border-slate-200 p-1">
                     <button type="button" aria-label="Table view" onClick={() => { setPartyView("table"); setPartyPage(1); }} className={`rounded-md p-2 ${partyView === "table" ? "bg-[#073878] text-white" : "text-slate-500"}`}><List className="h-4 w-4" /></button>
@@ -634,7 +634,7 @@ export default function ExpenseLedger() {
               </div>
             </form>
           </div>
-          <section className="app-card mb-5 flex items-center justify-between overflow-hidden bg-[linear-gradient(135deg,#073878,#0b57a8)] p-5 text-white">
+          <section className="app-card mb-5 flex flex-col items-start gap-4 overflow-hidden bg-[linear-gradient(135deg,#073878,#0b57a8)] p-5 text-white sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4"><span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10"><CreditCard className="h-6 w-6" /></span><div><p className="text-sm text-white/75">Total Outstanding</p><p className="mt-1 text-3xl font-black">{money(totalOutstanding / 100)}</p></div></div>
             <div className="rounded-lg bg-white/10 px-4 py-2 text-right"><p className="text-[10px] uppercase tracking-wide text-white/60">Active Parties</p><p className="mt-1 text-lg font-black">{openParties.length}</p></div>
           </section>
@@ -717,14 +717,14 @@ export default function ExpenseLedger() {
 
       {tab === "payments" && (
         <div className="mt-5 grid gap-5 xl:grid-cols-[380px_1fr]">
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
             {selectedParty && (
               <section className="app-card overflow-hidden">
                 <div className="bg-[linear-gradient(135deg,#073878,#0b57a8)] px-5 py-4 text-white">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">Selected Party</p>
                   <p className="mt-1 text-lg font-black">{selectedParty.name}</p>
                 </div>
-                <div className="grid grid-cols-3 gap-2 p-4 text-xs">
+                <div className="grid gap-2 p-4 text-xs sm:grid-cols-3">
                   <div className="rounded-lg bg-red-50 px-3 py-2"><p className="text-slate-400">Balance due</p><b className="mt-1 block text-red-700">{money(selectedParty.outstandingPaise / 100)}</b></div>
                   <div className="rounded-lg bg-green-50 px-3 py-2"><p className="text-slate-400">Paid so far</p><b className="mt-1 block text-green-700">{money(selectedParty.paidPaise / 100)}</b></div>
                   <div className="rounded-lg bg-blue-50 px-3 py-2"><p className="text-slate-400">Available advance</p><b className="mt-1 block text-blue-700">{money(selectedParty.advancePaise / 100)}</b></div>
@@ -785,7 +785,7 @@ export default function ExpenseLedger() {
             </form>
           </div>
 
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-5">
           <section className="app-card overflow-hidden">
             <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-700"><Banknote className="h-4 w-4 text-green-600" />Payment History</div>
             <div className="table-shell border-0 rounded-none"><table>
