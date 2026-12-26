@@ -7,6 +7,8 @@ import DailyRecord, { type IDailyRecord } from "@/server/models/DailyRecord";
 import PumpSettings from "@/server/models/PumpSettings";
 import { withMongoTransaction } from "@/server/db/transaction";
 
+type FuelType = "MS" | "HSD";
+
 export async function createDailyRecord(input: DailyEntryInput, supervisorId: string): Promise<HydratedDocument<IDailyRecord>> {
   try {
     return await withMongoTransaction(async session => {
@@ -21,8 +23,16 @@ export async function createDailyRecord(input: DailyEntryInput, supervisorId: st
       if (previous && previous.dateKey >= input.dateKey) {
         throw new AppError("Daily records must be entered in chronological order.", 409);
       }
-      const openingMS = previous?.readings.MS.closing ?? settings.initialMSReading;
-      const openingHSD = previous?.readings.HSD.closing ?? settings.initialHSDReading;
+      const previousReadings = (dispenserNumber: 1 | 2, fuelType: FuelType) =>
+        previous?.dispenserReadings?.find(reading =>
+          reading.dispenserNumber === dispenserNumber && reading.fuelType === fuelType,
+        ) ??
+        (dispenserNumber === 1 && previous ? previous.readings[fuelType] : undefined);
+      const opening = (dispenserNumber: 1 | 2, fuelType: FuelType) =>
+        previousReadings(dispenserNumber, fuelType)?.closing ??
+        (dispenserNumber === 1
+          ? fuelType === "MS" ? settings.initialMSReading : settings.initialHSDReading
+          : 0);
       const openingCash = previous?.closingCounterCashPaise != null
         ? previous.closingCounterCashPaise / 100
         : settings.initialCounterCashPaise / 100;
@@ -31,15 +41,54 @@ export async function createDailyRecord(input: DailyEntryInput, supervisorId: st
         throw new AppError(`Opening counter cash must match previous closing balance (${openingCash.toFixed(2)}).`, 400);
       }
 
-      let ms;
-      let hsd;
+      const calculated = {
+        dispenser1: {} as Record<FuelType, ReturnType<typeof calculateFuel>>,
+        dispenser2: {} as Record<FuelType, ReturnType<typeof calculateFuel>>,
+      };
       try {
-        ms = calculateFuel({ opening: openingMS, closing: input.MS.closing, price: input.MS.sellingPrice });
-        hsd = calculateFuel({ opening: openingHSD, closing: input.HSD.closing, price: input.HSD.sellingPrice });
+        for (const dispenserNumber of [1, 2] as const) {
+          for (const fuelType of ["MS", "HSD"] as const) {
+            const entry = input[`dispenser${dispenserNumber}`][fuelType];
+            calculated[`dispenser${dispenserNumber}`][fuelType] = calculateFuel({
+              opening: opening(dispenserNumber, fuelType),
+              closing: entry.closing,
+              price: entry.sellingPrice,
+            });
+          }
+        }
       } catch (error) {
         throw new AppError(error instanceof Error ? error.message : "Invalid fuel readings.", 400);
       }
 
+      const dispenserReadings = ([1, 2] as const).flatMap(dispenserNumber =>
+        (["MS", "HSD"] as const).map(fuelType => {
+          const fuel = calculated[`dispenser${dispenserNumber}`][fuelType];
+          const entry = input[`dispenser${dispenserNumber}`][fuelType];
+          return {
+            dispenserNumber,
+            fuelType,
+            opening: opening(dispenserNumber, fuelType),
+            closing: entry.closing,
+            litresSold: fuel.litresSold,
+            sellingPrice: entry.sellingPrice,
+            totalSalesPaise: fuel.totalSalesPaise,
+          };
+        }),
+      );
+      const aggregate = (fuelType: FuelType) => {
+        const readings = dispenserReadings.filter(reading => reading.fuelType === fuelType);
+        const litresSold = readings.reduce((sum, reading) => sum + reading.litresSold, 0);
+        const totalSalesPaise = readings.reduce((sum, reading) => sum + reading.totalSalesPaise, 0);
+        return {
+          opening: readings.reduce((sum, reading) => sum + reading.opening, 0),
+          closing: readings.reduce((sum, reading) => sum + reading.closing, 0),
+          litresSold,
+          sellingPrice: litresSold > 0 ? totalSalesPaise / 100 / litresSold : readings[0].sellingPrice,
+          totalSalesPaise,
+        };
+      };
+      const ms = aggregate("MS");
+      const hsd = aggregate("HSD");
       const totalSalesPaise = ms.totalSalesPaise + hsd.totalSalesPaise;
       const cashPaise = Math.round(input.cashCollection * 100);
       const onlinePaise = Math.round(input.onlineCollection * 100);
@@ -58,9 +107,10 @@ export async function createDailyRecord(input: DailyEntryInput, supervisorId: st
       const record = new DailyRecord({
         dateKey: input.dateKey,
         readings: {
-          MS: { opening: openingMS, closing: input.MS.closing, litresSold: ms.litresSold, sellingPrice: input.MS.sellingPrice, totalSalesPaise: ms.totalSalesPaise },
-          HSD: { opening: openingHSD, closing: input.HSD.closing, litresSold: hsd.litresSold, sellingPrice: input.HSD.sellingPrice, totalSalesPaise: hsd.totalSalesPaise },
+          MS: ms,
+          HSD: hsd,
         },
+        dispenserReadings,
         totalFuelSalesPaise: totalSalesPaise,
         cashCollectionPaise: cashPaise,
         onlineCollectionPaise: onlinePaise,

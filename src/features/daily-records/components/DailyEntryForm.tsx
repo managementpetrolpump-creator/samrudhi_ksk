@@ -2,15 +2,29 @@
 
 import { useEffect, useState, FormEvent } from "react";
 
-type Previous = { previousDate: string | null; MS: number; HSD: number; openingCounterCash: number };
+type Previous = {
+  previousDate: string | null;
+  dispenser1: { MS: number; HSD: number };
+  dispenser2: { MS: number; HSD: number };
+  openingCounterCash: number;
+};
 
 export default function DailyEntryForm() {
-  const [previous, setPrevious] = useState<Previous>({ previousDate: null, MS: 0, HSD: 0, openingCounterCash: 0 });
+  const [previous, setPrevious] = useState<Previous>({
+    previousDate: null,
+    dispenser1: { MS: 0, HSD: 0 },
+    dispenser2: { MS: 0, HSD: 0 },
+    openingCounterCash: 0,
+  });
   const [dateKey, setDateKey] = useState(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()));
-  const [msClose, setMsClose] = useState("");
-  const [msPrice, setMsPrice] = useState("");
-  const [hsdClose, setHsdClose] = useState("");
-  const [hsdPrice, setHsdPrice] = useState("");
+  const [d1MsClose, setD1MsClose] = useState("");
+  const [d1MsPrice, setD1MsPrice] = useState("");
+  const [d1HsdClose, setD1HsdClose] = useState("");
+  const [d1HsdPrice, setD1HsdPrice] = useState("");
+  const [d2MsClose, setD2MsClose] = useState("");
+  const [d2MsPrice, setD2MsPrice] = useState("");
+  const [d2HsdClose, setD2HsdClose] = useState("");
+  const [d2HsdPrice, setD2HsdPrice] = useState("");
   const [cash, setCash] = useState("");
   const [online, setOnline] = useState("");
   const [remarks, setRemarks] = useState("");
@@ -28,8 +42,15 @@ export default function DailyEntryForm() {
       const response = await fetch("/api/daily-records", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          dateKey, MS: { closing: Number(msClose), sellingPrice: Number(msPrice) },
-          HSD: { closing: Number(hsdClose), sellingPrice: Number(hsdPrice) },
+          dateKey,
+          dispenser1: {
+            MS: { closing: Number(d1MsClose), sellingPrice: Number(d1MsPrice) },
+            HSD: { closing: Number(d1HsdClose), sellingPrice: Number(d1HsdPrice) },
+          },
+          dispenser2: {
+            MS: { closing: Number(d2MsClose), sellingPrice: Number(d2MsPrice) },
+            HSD: { closing: Number(d2HsdClose), sellingPrice: Number(d2HsdPrice) },
+          },
           cashCollection: Number(cash), onlineCollection: Number(online),
           openingCounterCash: previous.openingCounterCash, remarks
         })
@@ -42,9 +63,13 @@ export default function DailyEntryForm() {
   }
 
   const num = (value: string) => Number(value || 0);
-  const msLitres = Math.max(0, num(msClose) - previous.MS);
-  const hsdLitres = Math.max(0, num(hsdClose) - previous.HSD);
-  const estimated = msLitres * num(msPrice) + hsdLitres * num(hsdPrice);
+  const d1MsLitres = Math.max(0, num(d1MsClose) - previous.dispenser1.MS);
+  const d1HsdLitres = Math.max(0, num(d1HsdClose) - previous.dispenser1.HSD);
+  const d2MsLitres = Math.max(0, num(d2MsClose) - previous.dispenser2.MS);
+  const d2HsdLitres = Math.max(0, num(d2HsdClose) - previous.dispenser2.HSD);
+  const estimated =
+    d1MsLitres * num(d1MsPrice) + d1HsdLitres * num(d1HsdPrice) +
+    d2MsLitres * num(d2MsPrice) + d2HsdLitres * num(d2HsdPrice);
 
   return <form onSubmit={submit} className="space-y-6 rounded-xl border border-slate-200 bg-white p-5">
     <div className="grid gap-4 sm:grid-cols-2">
@@ -52,20 +77,20 @@ export default function DailyEntryForm() {
       <div className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">Previous reading date: {previous.previousDate ?? "Initial setup"}<br/>Opening readings are carried forward automatically.</div>
     </div>
     <div className="grid gap-5 lg:grid-cols-2">
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="font-semibold">Dispenser 1 · MS Petrol</h2>
-        <label className="block text-sm">Opening reading<input readOnly value={previous.MS} className="mt-1 w-full rounded-lg bg-slate-100 p-3" /></label>
-        <label className="block text-sm">Closing reading<input required type="number" min={previous.MS} step="0.001" value={msClose} onChange={e => setMsClose(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
-        <label className="block text-sm">Selling price per litre<input required type="number" min="0.01" step="0.01" value={msPrice} onChange={e => setMsPrice(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
-        <p className="text-sm text-slate-600">Litres: {msLitres.toFixed(3)}</p>
-      </section>
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="font-semibold">Dispenser 2 · HSD Diesel</h2>
-        <label className="block text-sm">Opening reading<input readOnly value={previous.HSD} className="mt-1 w-full rounded-lg bg-slate-100 p-3" /></label>
-        <label className="block text-sm">Closing reading<input required type="number" min={previous.HSD} step="0.001" value={hsdClose} onChange={e => setHsdClose(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
-        <label className="block text-sm">Selling price per litre<input required type="number" min="0.01" step="0.01" value={hsdPrice} onChange={e => setHsdPrice(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
-        <p className="text-sm text-slate-600">Litres: {hsdLitres.toFixed(3)}</p>
-      </section>
+      {([
+        { dispenser: 1, fuel: "MS", label: "Dispenser 1 · Petrol (MS)", opening: previous.dispenser1.MS, close: d1MsClose, setClose: setD1MsClose, price: d1MsPrice, setPrice: setD1MsPrice, litres: d1MsLitres },
+        { dispenser: 1, fuel: "HSD", label: "Dispenser 1 · Diesel (HSD)", opening: previous.dispenser1.HSD, close: d1HsdClose, setClose: setD1HsdClose, price: d1HsdPrice, setPrice: setD1HsdPrice, litres: d1HsdLitres },
+        { dispenser: 2, fuel: "MS", label: "Dispenser 2 · Petrol (MS)", opening: previous.dispenser2.MS, close: d2MsClose, setClose: setD2MsClose, price: d2MsPrice, setPrice: setD2MsPrice, litres: d2MsLitres },
+        { dispenser: 2, fuel: "HSD", label: "Dispenser 2 · Diesel (HSD)", opening: previous.dispenser2.HSD, close: d2HsdClose, setClose: setD2HsdClose, price: d2HsdPrice, setPrice: setD2HsdPrice, litres: d2HsdLitres },
+      ]).map(item => (
+        <section key={`${item.dispenser}-${item.fuel}`} className="space-y-3 rounded-lg border p-4">
+          <h2 className="font-semibold">{item.label}</h2>
+          <label className="block text-sm">Opening reading<input readOnly value={item.opening} className="mt-1 w-full rounded-lg bg-slate-100 p-3" /></label>
+          <label className="block text-sm">Closing reading<input required type="number" min={item.opening} step="0.001" value={item.close} onChange={e => item.setClose(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
+          <label className="block text-sm">Selling price per litre<input required type="number" min="0.01" step="0.01" value={item.price} onChange={e => item.setPrice(e.target.value)} className="mt-1 w-full rounded-lg border p-3" /></label>
+          <p className="text-sm text-slate-600">Litres: {item.litres.toFixed(3)}</p>
+        </section>
+      ))}
     </div>
     <section className="grid gap-4 rounded-lg bg-slate-50 p-4 sm:grid-cols-2">
       <label className="text-sm">Cash collection (₹)<input required type="number" min="0" step="0.01" value={cash} onChange={e => setCash(e.target.value)} className="mt-1 w-full rounded-lg border bg-white p-3" /></label>

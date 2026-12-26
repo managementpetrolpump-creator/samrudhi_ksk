@@ -1,7 +1,5 @@
-import { requireRole } from "@/server/auth";
-import EmployeeManagement from "@/features/employees/components/EmployeeManagement";
+import { redirect } from "next/navigation";
 
-export default async function EmployeesPage() {
-  const user = await requireRole("owner");
-  return <EmployeeManagement ownerName={user.name} />;
+export default function EmployeesPage() {
+  redirect("/owner/staff?tab=employees");
 }

@@ -28,7 +28,17 @@ const emptyForm: EmployeeForm = {
   status: "active",
 };
 
-export default function EmployeeManagement({ ownerName }: { ownerName: string }) {
+export default function EmployeeManagement({
+  ownerName,
+  embedded = false,
+  canEdit = true,
+  onChanged,
+}: {
+  ownerName: string;
+  embedded?: boolean;
+  canEdit?: boolean;
+  onChanged?: (employees: Employee[]) => void;
+}) {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [form, setForm] = useState<EmployeeForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -38,8 +48,23 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
   const [error, setError] = useState("");
 
   useEffect(() => {
-    void loadEmployees();
-  }, []);
+    const loadOnMount = async () => {
+      setLoadingEmployees(true);
+      try {
+        const response = await fetch("/api/employees");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Could not load employees.");
+        setEmployees(data.employees);
+        onChanged?.(data.employees);
+        setError("");
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : "Could not load employees.");
+      } finally {
+        setLoadingEmployees(false);
+      }
+    };
+    void loadOnMount();
+  }, [onChanged]);
 
   async function loadEmployees() {
     setLoadingEmployees(true);
@@ -48,6 +73,7 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not load employees.");
       setEmployees(data.employees);
+      onChanged?.(data.employees);
       setError("");
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load employees.");
@@ -116,14 +142,14 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
     }
   }
 
-  return (
-    <DashboardShell role="owner" name={ownerName}>
+  const content = (
+    <>
       <div>
         <h1 className="page-title text-2xl font-bold">Employee Management</h1>
         <p className="mt-1 text-sm text-slate-500">Manage pump staff, contact details, roles and status.</p>
       </div>
 
-      <form onSubmit={submit} className="app-card mt-6 p-5">
+      {canEdit && <form onSubmit={submit} className="app-card mt-6 p-5">
         <h2 className="font-bold">{editingId ? "Edit employee" : "Add employee"}</h2>
         <div className="form-grid two mt-4 md:grid-cols-3">
           <label className="field-label">Employee name
@@ -151,11 +177,11 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
           <button disabled={loading} className="primary-button">{loading ? "Saving..." : editingId ? "Save changes" : "Add employee"}</button>
           {editingId && <button type="button" onClick={cancelEdit} className="rounded-lg border px-4 py-2 text-sm font-semibold text-slate-600">Cancel</button>}
         </div>
-      </form>
+      </form>}
 
       <div className="table-shell mt-5">
         <table>
-          <thead><tr><th>Name</th><th>Contact</th><th>Role</th><th>Joining date</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Name</th><th>Contact</th><th>Role</th><th>Joining date</th><th>Status</th>{canEdit && <th>Actions</th>}</tr></thead>
           <tbody>
             {employees.map(employee => (
               <tr key={employee._id}>
@@ -164,7 +190,7 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
                 <td>{employee.role}</td>
                 <td>{new Date(employee.joiningDate).toLocaleDateString("en-IN")}</td>
                 <td><span className={`rounded-full px-2 py-1 text-xs font-bold ${employee.status === "active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>{employee.status}</span></td>
-                <td><div className="flex gap-3"><button type="button" onClick={() => startEdit(employee)} className="text-xs font-bold text-[#006b3c]">Edit</button><button type="button" onClick={() => void deleteEmployee(employee)} className="text-xs font-bold text-red-600">Delete</button></div></td>
+                {canEdit && <td><div className="flex gap-3"><button type="button" onClick={() => startEdit(employee)} className="text-xs font-bold text-[#006b3c]">Edit</button><button type="button" onClick={() => void deleteEmployee(employee)} className="text-xs font-bold text-red-600">Delete</button></div></td>}
               </tr>
             ))}
           </tbody>
@@ -172,6 +198,9 @@ export default function EmployeeManagement({ ownerName }: { ownerName: string })
         {loadingEmployees && <p className="p-6 text-sm text-slate-500">Loading employees…</p>}
         {!loadingEmployees && employees.length === 0 && <p className="p-6 text-sm text-slate-400">No employees recorded yet.</p>}
       </div>
-    </DashboardShell>
+    </>
   );
+
+  if (embedded) return content;
+  return <DashboardShell role="owner" name={ownerName}>{content}</DashboardShell>;
 }

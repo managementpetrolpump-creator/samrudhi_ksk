@@ -4,7 +4,7 @@ import { useState } from "react";
 import { reportSummarySchema, type ReportSummary } from "@/features/reports/schemas/report";
 
 export default function ReportView() {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const [from, setFrom] = useState(`${today.slice(0, 8)}01`);
   const [to, setTo] = useState(today);
   const [data, setData] = useState<ReportSummary | null>(null);
@@ -44,6 +44,18 @@ export default function ReportView() {
     currency: "INR",
   }).format(value);
 
+  const categoryLabels: Record<string, string> = {
+    food_tea: "Food / Tea",
+    lunch: "Lunch",
+    staff_advance: "Staff Advance",
+    transport: "Transport",
+    maintenance: "Maintenance",
+    electricity: "Electricity",
+    miscellaneous: "Miscellaneous",
+    party_outstanding: "Party Outstanding",
+    party_credit_purchase: "Party Credit Purchase",
+  };
+
   function downloadExcel() {
     if (!data) return;
     const link = document.createElement("a");
@@ -66,7 +78,7 @@ export default function ReportView() {
     {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
     {data && <>
       <div aria-live="polite" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {[["Records", String(data.count)], ["Fuel sales", rupees(data.totalFuelSales)], ["Cash collection", rupees(data.cashCollection)], ["Online collection", rupees(data.onlineCollection)], ["Cash deposits", rupees(data.cashDeposits)], ["Online deposits", rupees(data.onlineDeposits)], ["Salary paid", rupees(data.salaryPaid)], ["Cash salary", rupees(data.salaryCashPaid)], ["Online salary", rupees(data.salaryOnlinePaid)]].map(([label, value]) => <div key={label} className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-xl font-bold">{value}</p></div>)}
+        {[["Daily records", String(data.count)], ["Fuel sales", rupees(data.totalFuelSales)], ["Cash collection", rupees(data.cashCollection)], ["Online collection", rupees(data.onlineCollection)], ["Cash deposits", rupees(data.cashDeposits)], ["Online deposits", rupees(data.onlineDeposits)], ["Salary paid", rupees(data.salaryPaid)], ["Cash salary", rupees(data.salaryCashPaid)], ["Online salary", rupees(data.salaryOnlinePaid)], ["Daily expenses", rupees(data.dailyExpenses || 0)], ["Party balance due", rupees(data.partyOutstanding || 0)], ["Party payments", rupees(data.partyPayments || 0)], ["Available party advances", rupees(data.partyAdvances || 0)], ["Parties with balance due", String(data.pendingPartyPayments || 0)], ["Paid / closed parties", String(data.settledTransactions || 0)]].map(([label, value]) => <div key={label} className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-xl font-bold">{value}</p></div>)}
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
         <button type="button" onClick={downloadExcel} className="rounded-lg bg-[#07864a] px-4 py-2 text-sm font-bold text-white">Download Excel</button>
@@ -77,6 +89,45 @@ export default function ReportView() {
           {data.records.map(record => <tr key={record.dateKey}><td>{record.dateKey}</td><td>{record.readings.MS.litresSold.toFixed(2)}</td><td>{record.readings.HSD.litresSold.toFixed(2)}</td><td>{rupees(record.totalFuelSalesPaise / 100)}</td><td>{rupees(record.cashCollectionPaise / 100)}</td><td>{rupees(record.onlineCollectionPaise / 100)}</td><td>{rupees(record.closingCounterCashPaise / 100)}</td><td>{rupees(record.bankDepositPaise / 100)}</td><td>{rupees(record.counterAfterDepositPaise / 100)}</td><td>{rupees(record.salaryPaidPaise / 100)}</td><td>{rupees(record.salaryCashPaise / 100)}</td><td>{rupees(record.salaryOnlinePaise / 100)}</td><td>{rupees(record.counterAfterSalaryPaise / 100)}</td></tr>)}
         </tbody></table>
       </div>
+
+      <section className="app-card mt-5 overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold text-slate-800">Expense Records</h2><p className="mt-1 text-xs text-slate-400">{data.expenseRecords.length} records in the selected date range</p></div>
+        <div className="table-shell border-0 rounded-none">
+          <table><thead><tr><th>Date</th><th>Category</th><th>Party / Employee</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead><tbody>
+            {data.expenseRecords.map(expense => <tr key={expense._id}><td>{expense.dateKey}</td><td>{categoryLabels[expense.category] || expense.category}</td><td>{expense.partyName || expense.employeeName || "-"}</td><td className="font-bold">{rupees(expense.amountPaise / 100)}</td><td className="capitalize">{expense.paymentMethod}</td><td>{expense.referenceNumber || "-"}</td><td>{expense.status}</td></tr>)}
+          </tbody></table>
+        </div>
+        {data.expenseRecords.length === 0 && <p className="p-6 text-center text-sm text-slate-400">No expense records in this date range.</p>}
+      </section>
+
+      <section className="app-card mt-5 overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold text-slate-800">Party Balances</h2><p className="mt-1 text-xs text-slate-400">Current balances across all parties</p></div>
+        <div className="table-shell border-0 rounded-none">
+          <table><thead><tr><th>Party</th><th>Total credit</th><th>Paid</th><th>Balance due</th><th>Available advance</th><th>Status</th></tr></thead><tbody>
+            {data.partyBalances.map(party => <tr key={party._id}><td className="font-bold">{party.name}</td><td>{rupees(party.totalCreditPaise / 100)}</td><td>{rupees(party.paidPaise / 100)}</td><td className="font-bold text-red-700">{rupees(party.outstandingPaise / 100)}</td><td>{rupees(party.advancePaise / 100)}</td><td>{party.status === "closed" ? "Paid / Closed" : party.paidPaise > 0 ? "Partially paid" : "Payment due"}</td></tr>)}
+          </tbody></table>
+        </div>
+      </section>
+
+      <section className="app-card mt-5 overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold text-slate-800">Party Payment History</h2><p className="mt-1 text-xs text-slate-400">{data.partyPaymentRecords.length} payments in the selected date range</p></div>
+        <div className="table-shell border-0 rounded-none">
+          <table><thead><tr><th>Date</th><th>Party</th><th>Amount</th><th>Method</th><th>Reference</th><th>Remarks</th></tr></thead><tbody>
+            {data.partyPaymentRecords.map(payment => <tr key={payment._id}><td>{payment.paymentDate.slice(0, 10)}</td><td className="font-bold">{payment.partyName}</td><td>{rupees(payment.amountPaise / 100)}</td><td className="capitalize">{payment.method}</td><td>{payment.referenceNumber || "-"}</td><td>{payment.remarks || "-"}</td></tr>)}
+          </tbody></table>
+        </div>
+        {data.partyPaymentRecords.length === 0 && <p className="p-6 text-center text-sm text-slate-400">No party payments in this date range.</p>}
+      </section>
+
+      <section className="app-card mt-5 overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold text-slate-800">Party Advance History</h2><p className="mt-1 text-xs text-slate-400">{data.partyAdvanceRecords.length} advances in the selected date range</p></div>
+        <div className="table-shell border-0 rounded-none">
+          <table><thead><tr><th>Date</th><th>Party</th><th>Advance</th><th>Used</th><th>Available</th><th>Method</th><th>Status</th></tr></thead><tbody>
+            {data.partyAdvanceRecords.map(advance => <tr key={advance._id}><td>{advance.paymentDate.slice(0, 10)}</td><td className="font-bold">{advance.partyName}</td><td>{rupees(advance.amountPaise / 100)}</td><td>{rupees(advance.usedPaise / 100)}</td><td>{rupees(advance.remainingPaise / 100)}</td><td className="capitalize">{advance.method}</td><td>{advance.status}</td></tr>)}
+          </tbody></table>
+        </div>
+        {data.partyAdvanceRecords.length === 0 && <p className="p-6 text-center text-sm text-slate-400">No party advances in this date range.</p>}
+      </section>
     </>}
   </div>;
 }

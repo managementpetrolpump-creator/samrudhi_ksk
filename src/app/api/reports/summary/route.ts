@@ -4,6 +4,11 @@ import { apiRequireStaff } from "@/server/permissions";
 import DailyRecord from "@/server/models/DailyRecord";
 import BankDeposit from "@/server/models/BankDeposit";
 import SalaryRecord from "@/server/models/SalaryRecord";
+import DailyExpense from "@/server/models/DailyExpense";
+import Party from "@/server/models/Party";
+import PartyPayment from "@/server/models/PartyPayment";
+import PartyAdvance from "@/server/models/PartyAdvance";
+import { getPartyCreditTotals } from "@/server/services/expenses";
 import { reportSummarySchema } from "@/features/reports/schemas/report";
 
 function salaryDateKey(date: Date) {
@@ -61,6 +66,27 @@ export async function GET(request: NextRequest) {
   const salaryPaidPaise = salaryRecords.reduce((total, salary) => total + salary.paidAmountPaise, 0);
   const salaryCashPaidPaise = salaryRecords.filter(salary => salary.paymentMethod === "cash").reduce((total, salary) => total + salary.paidAmountPaise, 0);
   const salaryOnlinePaidPaise = salaryRecords.filter(salary => salary.paymentMethod === "online").reduce((total, salary) => total + salary.paidAmountPaise, 0);
+  const expenseMatch: Record<string, unknown> = { deletedAt: { $exists: false } };
+  if (from || to) expenseMatch.dateKey = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+  const paymentMatch: Record<string, unknown> = { reversedAt: { $exists: false } };
+  const advanceMatch: Record<string, unknown> = { reversedAt: { $exists: false } };
+  if (from || to) {
+    paymentMatch.dateKey = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+    advanceMatch.dateKey = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+  }
+  const [expenses, parties, partyPayments, partyAdvances, partyCreditTotals] = await Promise.all([
+    DailyExpense.find(expenseMatch).sort({ dateKey: 1, createdAt: 1 }).lean(),
+    Party.find({}).sort({ name: 1 }).lean(),
+    PartyPayment.find(paymentMatch).sort({ paymentDate: 1, createdAt: 1 }).lean(),
+    PartyAdvance.find(advanceMatch).sort({ paymentDate: 1, createdAt: 1 }).lean(),
+    getPartyCreditTotals(),
+  ]);
+  const dailyExpensesPaise = expenses.reduce((sum, expense) => sum + expense.amountPaise, 0);
+  const partyOutstandingPaise = parties.reduce((sum, party) => sum + party.outstandingPaise, 0);
+  const partyPaymentsPaise = partyPayments.reduce((sum, payment) => sum + payment.amountPaise, 0);
+  const partyAdvancesPaise = partyAdvances.reduce((sum, advance) => sum + advance.remainingPaise, 0);
+  const pendingPartyPayments = parties.filter(party => party.status === "open" && party.outstandingPaise > 0).length;
+  const settledTransactions = parties.filter(party => party.status === "closed").length;
 
   const summary = reportSummarySchema.parse({
     count: records.length,
@@ -72,7 +98,54 @@ export async function GET(request: NextRequest) {
     salaryPaid: salaryPaidPaise / 100,
     salaryCashPaid: salaryCashPaidPaise / 100,
     salaryOnlinePaid: salaryOnlinePaidPaise / 100,
+    dailyExpenses: dailyExpensesPaise / 100,
+    partyOutstanding: partyOutstandingPaise / 100,
+    partyPayments: partyPaymentsPaise / 100,
+    partyAdvances: partyAdvancesPaise / 100,
+    pendingPartyPayments,
+    settledTransactions,
     records: recordsWithDeposits,
+    expenseRecords: expenses.map(expense => ({
+      _id: expense._id.toString(),
+      dateKey: expense.dateKey,
+      category: expense.category,
+      description: expense.description,
+      amountPaise: expense.amountPaise,
+      partyName: expense.partyName,
+      employeeName: expense.employeeName,
+      paymentMethod: expense.paymentMethod,
+      referenceNumber: expense.referenceNumber,
+      status: expense.status,
+    })),
+    partyPaymentRecords: partyPayments.map(payment => ({
+      _id: payment._id.toString(),
+      partyName: payment.partyName,
+      amountPaise: payment.amountPaise,
+      paymentDate: payment.paymentDate.toISOString(),
+      method: payment.method,
+      referenceNumber: payment.referenceNumber,
+      remarks: payment.remarks,
+    })),
+    partyAdvanceRecords: partyAdvances.map(advance => ({
+      _id: advance._id.toString(),
+      partyName: advance.partyName,
+      amountPaise: advance.amountPaise,
+      usedPaise: advance.usedPaise,
+      remainingPaise: advance.remainingPaise,
+      paymentDate: advance.paymentDate.toISOString(),
+      method: advance.method,
+      referenceNumber: advance.referenceNumber,
+      status: advance.status,
+    })),
+    partyBalances: parties.map(party => ({
+      _id: party._id.toString(),
+      name: party.name,
+      totalCreditPaise: partyCreditTotals.get(party._id.toString()) || 0,
+      paidPaise: party.paidPaise,
+      outstandingPaise: party.outstandingPaise,
+      advancePaise: party.advancePaise,
+      status: party.status,
+    })),
   });
   return NextResponse.json(summary);
 }

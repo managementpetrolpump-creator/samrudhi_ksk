@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import connectDB from "@/server/db/mongodb";
-import { apiRequireRole } from "@/server/permissions";
+import { apiRequireStaff } from "@/server/permissions";
 import { getSession } from "@/server/auth";
 import Employee from "@/server/models/Employee";
 
@@ -22,7 +22,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ message: "Enter valid employee details." }, { status: 400 });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import connectDB from "@/server/db/mongodb";
-import { apiRequireRole } from "@/server/permissions";
+import { apiRequireStaff } from "@/server/permissions";
 import { getSession } from "@/server/auth";
 import PumpSettings from "@/server/models/PumpSettings";
 
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   const parsed = z.object({
     MS: z.number().positive(),

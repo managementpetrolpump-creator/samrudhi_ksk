@@ -10,18 +10,26 @@ export async function GET() {
   await connectDB();
   const previous = await DailyRecord.findOne().sort({ dateKey: -1 });
   if (previous) {
+    const reading = (dispenserNumber: 1 | 2, fuelType: "MS" | "HSD") =>
+      previous.dispenserReadings?.find(item =>
+        item.dispenserNumber === dispenserNumber && item.fuelType === fuelType,
+      )?.closing ??
+      (dispenserNumber === 1 ? previous.readings[fuelType].closing : 0);
     return NextResponse.json({
       previousDate: previous.dateKey,
-      MS: previous.readings.MS.closing,
-      HSD: previous.readings.HSD.closing,
+      dispenser1: { MS: reading(1, "MS"), HSD: reading(1, "HSD") },
+      dispenser2: { MS: reading(2, "MS"), HSD: reading(2, "HSD") },
       openingCounterCash: previous.closingCounterCashPaise / 100,
     });
   }
   const settings = await PumpSettings.findOne({ key: "main" });
   return NextResponse.json({
     previousDate: null,
-    MS: settings?.initialMSReading ?? 0,
-    HSD: settings?.initialHSDReading ?? 0,
+    dispenser1: {
+      MS: settings?.initialMSReading ?? 0,
+      HSD: settings?.initialHSDReading ?? 0,
+    },
+    dispenser2: { MS: 0, HSD: 0 },
     openingCounterCash: (settings?.initialCounterCashPaise ?? 0) / 100,
   });
 }

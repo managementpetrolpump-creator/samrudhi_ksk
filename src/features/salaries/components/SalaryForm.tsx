@@ -7,7 +7,7 @@ type Employee = {
   status: "active" | "inactive";
 };
 
-export default function SalaryForm() {
+export default function SalaryForm({ onSaved }: { onSaved?: () => void }) {
   const [employeeName,setEmployeeName]=useState("");
   const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
   const [salaryAmount,setSalaryAmount]=useState("");
@@ -32,7 +32,8 @@ export default function SalaryForm() {
     const data=await response.json();
     if(!response.ok){setError(data.message||"Unable to save salary.");return;}
     setMessage("Salary record saved.");setEmployeeName("");setSalaryAmount("");setPaidAmount("");
-    window.location.reload();
+    if (onSaved) onSaved();
+    else window.location.reload();
   }
   return <form onSubmit={submit} className="grid max-w-4xl gap-3 rounded-xl border bg-white p-5 sm:grid-cols-2">
     <label className="text-sm">Employee / Supervisor<select required value={employeeName} onChange={e=>setEmployeeName(e.target.value)} className="mt-1 w-full rounded-lg border p-3"><option value="">Select employee or supervisor</option>{employees.filter(employee=>employee.status==="active").map(employee=><option key={employee.name} value={employee.name}>{employee.name} — {employee.role}</option>)}</select></label>

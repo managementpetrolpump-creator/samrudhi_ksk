@@ -10,6 +10,9 @@ import DailyRecord from "@/server/models/DailyRecord";
 import BankDeposit from "@/server/models/BankDeposit";
 import PumpSettings from "@/server/models/PumpSettings";
 import DashboardBanner from "@/features/dashboard/components/DashboardBanner";
+import DailyExpense from "@/server/models/DailyExpense";
+import Party from "@/server/models/Party";
+import PartyPayment from "@/server/models/PartyPayment";
 
 export const dynamic = "force-dynamic";
 
@@ -17,19 +20,43 @@ export default async function OwnerDashboard() {
   const user = await requireRole("owner");
   await connectDB();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const [record, records, deposits, settings] = await Promise.all([
+  const [record, latestRecord, records, deposits, settings, partyMetrics] = await Promise.all([
     DailyRecord.findOne({ dateKey: today }),
+    DailyRecord.findOne().sort({ dateKey: -1 }),
     DailyRecord.find().sort({ dateKey: -1 }).limit(7).select("dateKey readings totalFuelSalesPaise").lean(),
     BankDeposit.find().sort({ depositDate: -1 }).limit(5).select("depositDate amountPaise source").lean(),
     PumpSettings.findOne({ key:"main" }).select("initialCounterCashPaise msPricePaise hsdPricePaise"),
+    (async () => {
+      const monthPrefix = today.slice(0, 7);
+      const [todayExpenses, monthlyExpenses, parties, payments] = await Promise.all([
+        DailyExpense.find({ dateKey: today, deletedAt: { $exists: false } }).select("amountPaise").lean(),
+        DailyExpense.find({ dateKey: { $gte: `${monthPrefix}-01`, $lte: today }, deletedAt: { $exists: false } }).select("amountPaise").lean(),
+        Party.find({}).select("outstandingPaise advancePaise status").lean(),
+        PartyPayment.find({ reversedAt: { $exists: false }, dateKey: { $gte: `${monthPrefix}-01`, $lte: today } }).select("amountPaise").lean(),
+      ]);
+      return {
+        todayExpensePaise: todayExpenses.reduce((sum, item) => sum + item.amountPaise, 0),
+        monthlyExpensePaise: monthlyExpenses.reduce((sum, item) => sum + item.amountPaise, 0),
+        totalOutstandingPaise: parties.reduce((sum, party) => sum + party.outstandingPaise, 0),
+        totalAdvancePaise: parties.reduce((sum, party) => sum + (party.advancePaise || 0), 0),
+        paymentsPaise: payments.reduce((sum, payment) => sum + payment.amountPaise, 0),
+        pending: parties.filter(party => party.status === "open" && party.outstandingPaise > 0).length,
+        settled: parties.filter(party => party.status === "closed").length,
+      };
+    })(),
   ]);
   const chart = [...records].reverse().map(r => ({
     date: r.dateKey.slice(5),
     MS: r.readings?.MS?.totalSalesPaise ? r.readings.MS.totalSalesPaise / 100 : 0,
     HSD: r.readings?.HSD?.totalSalesPaise ? r.readings.HSD.totalSalesPaise / 100 : 0,
   }));
-  const msPrice = record?.readings?.MS?.sellingPrice ?? ((settings?.msPricePaise ?? 0)/100);
-  const hsdPrice = record?.readings?.HSD?.sellingPrice ?? ((settings?.hsdPricePaise ?? 0)/100);
+  const meterRecord = record ?? latestRecord;
+  const msPrice = meterRecord?.readings?.MS?.sellingPrice ?? ((settings?.msPricePaise ?? 0)/100);
+  const hsdPrice = meterRecord?.readings?.HSD?.sellingPrice ?? ((settings?.hsdPricePaise ?? 0)/100);
+  const d1MS = meterRecord?.dispenserReadings?.find(reading => reading.dispenserNumber === 1 && reading.fuelType === "MS");
+  const d1HSD = meterRecord?.dispenserReadings?.find(reading => reading.dispenserNumber === 1 && reading.fuelType === "HSD");
+  const d2MS = meterRecord?.dispenserReadings?.find(reading => reading.dispenserNumber === 2 && reading.fuelType === "MS");
+  const d2HSD = meterRecord?.dispenserReadings?.find(reading => reading.dispenserNumber === 2 && reading.fuelType === "HSD");
   return <DashboardShell role="owner" name={user.name}>
     <DashboardBanner role="owner" name={user.name} />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -38,13 +65,18 @@ export default async function OwnerDashboard() {
       <StatCard tone="orange" title="HSD (Diesel) Sold" value={`${record?.readings?.HSD?.litresSold?.toFixed(0) ?? "0"} L`} note={money((record?.readings?.HSD?.totalSalesPaise ?? 0)/100)} />
       <StatCard tone="purple" title="Counter Balance" value={money((record?.closingCounterCashPaise ?? settings?.initialCounterCashPaise ?? 0)/100)} note="Available cash" />
     </div>
+    <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      {[["Today's Expenses", money(partyMetrics.todayExpensePaise / 100)],["Monthly Expenses", money(partyMetrics.monthlyExpensePaise / 100)],["Party Outstanding", money(partyMetrics.totalOutstandingPaise / 100)],["Available Advances", money(partyMetrics.totalAdvancePaise / 100)],["Payments Received", money(partyMetrics.paymentsPaise / 100)],["Pending Parties", String(partyMetrics.pending)],["Settled Parties", String(partyMetrics.settled)]].map(([label, value]) => <section key={label} className="app-card px-3 py-3"><p className="text-[11px] font-bold text-slate-400">{label}</p><p className="mt-1 text-base font-black text-slate-800">{value}</p></section>)}
+    </div>
     <div className="mt-5 grid gap-5 xl:grid-cols-[1.05fr_1.05fr_.8fr]">
       <section className="app-card p-4">
         <h2 className="font-bold text-slate-800">Fuel Meter Overview</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {[
-            { label: "MS (Petrol)", color: "#2f80ed", reading: record?.readings?.MS, price: msPrice },
-            { label: "HSD (Diesel)", color: "#f59e0b", reading: record?.readings?.HSD, price: hsdPrice },
+            { label: "Dispenser 1 · Petrol", color: "#2f80ed", reading: d1MS, price: d1MS?.sellingPrice ?? msPrice },
+            { label: "Dispenser 1 · Diesel", color: "#f59e0b", reading: d1HSD, price: d1HSD?.sellingPrice ?? hsdPrice },
+            { label: "Dispenser 2 · Petrol", color: "#2f80ed", reading: d2MS, price: d2MS?.sellingPrice ?? msPrice },
+            { label: "Dispenser 2 · Diesel", color: "#f59e0b", reading: d2HSD, price: d2HSD?.sellingPrice ?? hsdPrice },
           ].map(({ label, color, reading, price }) => (
             <div key={label} className="rounded-lg p-3" style={{background:`${color}12`,border:`1px solid ${color}30`}}>
               <p className="text-sm font-bold" style={{color}}>{label}</p>
@@ -74,7 +106,7 @@ export default async function OwnerDashboard() {
           <SummaryLine icon={<CircleDollarSign className="h-4 w-4"/>} label="Cash in Counter" value={money((record?.closingCounterCashPaise ?? settings?.initialCounterCashPaise ?? 0)/100)} tone="orange"/>
         </div>
       </section>
-      <section className="app-card p-5">
+      <section id="recent-activities" className="app-card p-5">
         <div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-slate-800">Recent Activities</h2><Link href="/owner/daily-records" className="text-xs font-bold text-[#006b3c]">View All →</Link></div>
         <div className="divide-y">
           {records.slice(0,4).map(r=><div key={r.dateKey} className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-[#22a06b]"/><div><p className="text-xs font-bold">Daily entry completed</p><p className="text-[11px] text-slate-400">{r.dateKey}</p></div></div><b className="text-xs">{money(r.totalFuelSalesPaise/100)}</b></div>)}

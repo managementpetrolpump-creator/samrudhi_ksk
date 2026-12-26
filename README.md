@@ -79,7 +79,7 @@ npm start
 ## Application boundaries
 
 - Owner routes and owner-only API operations require an Owner session.
-- Supervisors can enter daily records and deposits, but cannot access salary management or other Owner-only operations.
+- Supervisors can enter daily records and deposits and manage salary records; Owner-only operations remain restricted to the Owner.
 - Daily-record and deposit APIs validate input and calculate money on the server in integer paise.
 - Daily closing and deposits use MongoDB transactions; authentication limits failed attempts per username/role.
 - `GET /api/health` checks for a transaction-capable MongoDB deployment and can be used as a hosting-platform readiness endpoint.

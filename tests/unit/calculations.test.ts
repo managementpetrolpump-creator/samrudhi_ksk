@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateClosingCash, calculateFuel } from "@/lib/calculations";
+import { escapeHtml } from "@/lib/escape-html";
 
 test("calculates litres and rounds fuel sales to paise", () => {
   assert.deepEqual(calculateFuel({ opening: 1200, closing: 1204.567, price: 100 }), {
@@ -23,4 +24,8 @@ test("keeps online collections outside the counter cash calculation", () => {
 
 test("rejects cash deposits above available cash", () => {
   assert.throws(() => calculateClosingCash(100, 50, 151), /Cash deposits exceed available counter cash/);
+});
+
+test("escapes stored text before rendering it in HTML reports", () => {
+  assert.equal(escapeHtml(`<img src=x onerror="alert('x')">&`), "&lt;img src=x onerror=&quot;alert(&#39;x&#39;)&quot;&gt;&amp;");
 });

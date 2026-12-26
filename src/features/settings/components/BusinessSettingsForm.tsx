@@ -39,7 +39,12 @@ export default function BusinessSettingsForm({ initialSettings }: { initialSetti
           <input required maxLength={100} className="field-control" value={settings.businessName} onChange={event => setSettings({ ...settings, businessName: event.target.value })} />
         </label>
         <label className="field-label">Time zone
-          <input required maxLength={100} className="field-control" value={settings.timezone} onChange={event => setSettings({ ...settings, timezone: event.target.value })} />
+          <input required maxLength={100} list="timezone-options" className="field-control" value={settings.timezone} onChange={event => setSettings({ ...settings, timezone: event.target.value })} />
+          <datalist id="timezone-options">
+            <option value="UTC" />
+            <option value="Asia/Dubai" />
+            <option value="Asia/Kolkata" />
+          </datalist>
         </label>
         <label className="field-label md:col-span-2">Address
           <textarea maxLength={300} className="field-control" rows={3} value={settings.businessAddress} onChange={event => setSettings({ ...settings, businessAddress: event.target.value })} />

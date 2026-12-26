@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import mongoose from "mongoose";
 import connectDB from "@/server/db/mongodb";
-import { apiRequireRole } from "@/server/permissions";
+import { apiRequireStaff } from "@/server/permissions";
 import Employee from "@/server/models/Employee";
 
 const schema = z.object({
@@ -14,7 +14,7 @@ const schema = z.object({
 });
 
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   const { id } = await context.params;
   if (!mongoose.Types.ObjectId.isValid(id)) return NextResponse.json({ message: "Invalid employee id." }, { status: 400 });
@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
 }
 
 export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   const { id } = await context.params;
   if (!mongoose.Types.ObjectId.isValid(id)) return NextResponse.json({ message: "Invalid employee id." }, { status: 400 });
