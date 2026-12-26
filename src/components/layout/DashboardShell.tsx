@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Banknote, BarChart3, Bell, ChevronLeft, CircleDollarSign,
+  Banknote, BarChart3, ChevronLeft, CircleDollarSign,
   ClipboardList, Droplets, Fuel, Gauge, History, LayoutDashboard, Landmark,
   Menu, PackageSearch, ReceiptText, Settings, UserCircle, Users, X,
 } from "lucide-react";
@@ -44,28 +44,8 @@ export default function DashboardShell({ role, name, children }: { role: "owner"
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifications, setNotifications] = useState<Array<{ id: string; action: string; recordType: string; reason: string; createdAt: string | null }>>([]);
-  const [notificationCount, setNotificationCount] = useState(0);
   const links = role === "owner" ? ownerLinks : supervisorLinks;
   const today = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date());
-
-  useEffect(() => {
-    const loadNotifications = async () => {
-      try {
-        const response = await fetch("/api/notifications");
-        const data = await response.json();
-        if (!response.ok) return;
-        const items = data.notifications ?? [];
-        setNotifications(items);
-        setNotificationCount(items.length);
-      } catch {
-        setNotifications([]);
-        setNotificationCount(0);
-      }
-    };
-    void loadNotifications();
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#f4f7fb]">
@@ -108,31 +88,6 @@ export default function DashboardShell({ role, name, children }: { role: "owner"
             <div className="hidden sm:block"><p className={`text-[15px] font-bold ${role === "supervisor" ? "text-[#152d62]" : "text-[#0c4f32]"}`}>Samrudhi KSK</p><p className={`text-xs ${role === "supervisor" ? "italic text-[#3d63a1]" : "text-slate-400"}`}>Petrol Pump Management</p></div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <button type="button" onClick={() => setNotificationsOpen(value => !value)} aria-label="View notifications" aria-expanded={notificationsOpen} className="relative grid h-9 w-9 place-items-center rounded-full text-slate-600 hover:bg-slate-100">
-                <Bell className="h-5 w-5" />
-                {notificationCount > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">{notificationCount > 9 ? "9+" : notificationCount}</span>}
-              </button>
-              {notificationsOpen && (
-                <div className="absolute right-0 top-12 z-50 w-[min(90vw,360px)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                    <p className="text-sm font-bold text-slate-800">Recent Notifications</p>
-                    {notificationCount > 0 && <button type="button" onClick={() => setNotificationCount(0)} className="text-xs font-bold text-[#006b3c]">Mark all read</button>}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto">
-                    {notifications.length === 0 && <p className="p-5 text-sm text-slate-400">No notifications yet.</p>}
-                    {notifications.map(notification => (
-                      <div key={notification.id} className="border-b border-slate-100 px-4 py-3 last:border-0">
-                        <p className="text-sm font-semibold text-slate-700">{notification.action} · {notification.recordType}</p>
-                        {notification.reason && <p className="mt-1 text-xs text-slate-500">{notification.reason}</p>}
-                        {notification.createdAt && <p className="mt-1 text-[10px] text-slate-400">{new Date(notification.createdAt).toLocaleString("en-IN")}</p>}
-                      </div>
-                    ))}
-                  </div>
-                  <Link href={`/${role}/dashboard#recent-activities`} onClick={() => setNotificationsOpen(false)} className="block border-t border-slate-100 px-4 py-3 text-center text-xs font-bold text-[#006b3c]">View recent activities</Link>
-                </div>
-              )}
-            </div>
             <label className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 lg:flex">
               <span aria-hidden="true">📅</span>
               <span>{today}</span>

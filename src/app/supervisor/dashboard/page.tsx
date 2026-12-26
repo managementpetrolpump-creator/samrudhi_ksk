@@ -2,8 +2,8 @@ import Link from "next/link";
 import { requireRole } from "@/server/auth";
 import DashboardShell from "@/components/layout/DashboardShell";
 import {
-  BarChart3, Bell, Banknote, ClipboardPlus, Clock3, Fuel, Landmark,
-  ReceiptIndianRupee, Scale, Users, WalletCards,
+  BarChart3, Banknote, ClipboardPlus, Clock3, Fuel, Landmark,
+  ReceiptIndianRupee, Scale, Users, WalletCards, Zap,
 } from "lucide-react";
 import connectDB from "@/server/db/mongodb";
 import DailyRecord from "@/server/models/DailyRecord";
@@ -163,7 +163,7 @@ export default async function SupervisorDashboard() {
 
         <section className="app-card p-4">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-bold text-slate-800"><Bell className="h-5 w-5 text-orange-500" /> Quick Actions</h2>
+            <h2 className="flex items-center gap-2 font-bold text-slate-800"><Zap className="h-5 w-5 text-orange-500" /> Quick Actions</h2>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <QuickAction href="/supervisor/daily-entry" label="New Daily Entry" icon={<ClipboardPlus />} />
