@@ -17,6 +17,7 @@ import PartyAdvance from "@/server/models/PartyAdvance";
 import PartyTransaction from "@/server/models/PartyTransaction";
 import Employee from "@/server/models/Employee";
 import Attendance from "@/server/models/Attendance";
+import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
 import connectDB from "@/server/db/mongodb";
 import { createDailyRecord } from "@/server/services/daily-records";
 import { createDeposit } from "@/server/services/deposits";
@@ -37,7 +38,7 @@ before(async () => {
   const topology = await mongoose.connection.db?.admin().command({ hello: 1 });
   assert.equal(typeof topology?.setName, "string");
   await mongoose.connection.dropDatabase();
-  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init()]);
+  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), AuditLog.init()]);
   await PumpSettings.create({
     key: "main",
     initialMSReading: 1000,
@@ -71,6 +72,17 @@ test("attendance only accepts existing employees", async () => {
   });
   assert.equal(await attendanceEmployeeExists(new mongoose.Types.ObjectId()), false);
   assert.equal(await attendanceEmployeeExists(employee._id), true);
+});
+
+test("recent activity excludes demo seed logs without hiding real audit events", async () => {
+  const userId = new mongoose.Types.ObjectId();
+  await AuditLog.create([
+    { userId, action: "seeded demo data", recordType: "system", recordId: "samrudhi-demo", reason: "Prepared complete demo dataset" },
+    { userId, action: "created", recordType: "DailyExpense", recordId: "real-expense" },
+  ]);
+  const records = await AuditLog.find({ ...AUDIT_ACTIVITY_FILTER, userId }).select("recordId").lean();
+  assert.deepEqual(records.map(record => record.recordId), ["real-expense"]);
+  await AuditLog.deleteMany({ userId });
 });
 
 test("daily records and cash deposits remain consistent under concurrent writes", async () => {

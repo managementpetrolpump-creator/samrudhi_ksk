@@ -12,6 +12,8 @@ export interface IAuditLog {
   updatedAt?: Date;
 }
 
+export const AUDIT_ACTIVITY_FILTER = { recordId: { $ne: "samrudhi-demo" } };
+
 const AuditLogSchema = new Schema<IAuditLog>({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   action: { type: String, required: true },

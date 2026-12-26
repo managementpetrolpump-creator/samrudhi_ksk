@@ -236,16 +236,7 @@ async function main() {
     { dateKey: "2026-12-24", category: "maintenance", description: "Dispenser hose servicing", amountPaise: 250000, paidPaise: 0, outstandingPaise: 0, status: "closed", paymentMethod: "bank", employeeName: "Maintenance Vendor", createdBy: supervisor._id },
   ]);
 
-  await AuditLog.create({
-    userId: owner._id,
-    action: "seeded demo data",
-    recordType: "system",
-    recordId: "samrudhi-demo",
-    updatedData: { msPrice: 110.44, hsdPrice: 102.15, msStockLitres: 7212, hsdStockLitres: 15615 },
-    reason: "Prepared complete demo dataset",
-  });
-
-  console.log("Demo data seeded: settings, stock, dispensers, 31 daily records, deposits, employees, salaries and audit log.");
+  console.log("Demo data seeded: settings, stock, dispensers, 31 daily records, deposits, employees, salaries, expenses and parties.");
 }
 
 main()

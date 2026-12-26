@@ -8,7 +8,7 @@ import {
 import connectDB from "@/server/db/mongodb";
 import DailyRecord from "@/server/models/DailyRecord";
 import BankDeposit from "@/server/models/BankDeposit";
-import AuditLog from "@/server/models/AuditLog";
+import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
 import SalaryRecord from "@/server/models/SalaryRecord";
 import DailyExpense from "@/server/models/DailyExpense";
 import Party from "@/server/models/Party";
@@ -29,7 +29,7 @@ export default async function SupervisorDashboard() {
     BankDeposit.find({ dateKey: today }).sort({ createdAt: -1 }).select("bankName referenceNumber amountPaise").lean(),
     DailyRecord.find().sort({ dateKey: -1 }).limit(31).select("dateKey readings status").lean(),
     PumpSettings.findOne({ key: "main" }).select("initialCounterCashPaise msPricePaise hsdPricePaise"),
-    AuditLog.find().sort({ createdAt: -1 }).limit(6).select("action recordType createdAt").lean(),
+    AuditLog.find(AUDIT_ACTIVITY_FILTER).sort({ createdAt: -1 }).limit(6).select("action recordType createdAt").lean(),
     SalaryRecord.find({
       paymentDate: {
         $gte: new Date(`${today}T00:00:00+05:30`),
