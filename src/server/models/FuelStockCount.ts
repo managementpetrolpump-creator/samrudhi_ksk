@@ -5,6 +5,7 @@ export type { FuelType } from "@/features/fuel/schemas/inventory";
 export interface IFuelStockCount {
   fuelType: FuelType;
   dateKey: string;
+  dipCm?: number;
   bookLitres: number;
   physicalLitres: number;
   varianceLitres: number;
@@ -18,6 +19,7 @@ export interface IFuelStockCount {
 const FuelStockCountSchema = new Schema<IFuelStockCount>({
   fuelType: { type: String, enum: ["MS", "HSD"], required: true, index: true },
   dateKey: { type: String, required: true, index: true },
+  dipCm: { type: Number, min: 0 },
   bookLitres: { type: Number, required: true, min: 0 },
   physicalLitres: { type: Number, required: true, min: 0 },
   varianceLitres: { type: Number, required: true },

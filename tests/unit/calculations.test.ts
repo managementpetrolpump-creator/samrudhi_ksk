@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateClosingCash, calculateFuel } from "@/lib/calculations";
+import { calculateClosingCash, calculateFuel, calculateLitresFromDip } from "@/lib/calculations";
 import { escapeHtml } from "@/lib/escape-html";
 
 test("calculates litres and rounds fuel sales to paise", () => {
@@ -16,6 +16,26 @@ test("rejects a closing meter reading below the opening reading", () => {
     () => calculateFuel({ opening: 1201, closing: 1200, price: 100 }),
     /Closing reading cannot be below opening reading/,
   );
+});
+
+test("converts a dip reading using adjacent calibrated tank points", () => {
+  const chart = [
+    { dipCm: 0, litres: 0 },
+    { dipCm: 10, litres: 50 },
+    { dipCm: 20, litres: 150 },
+  ];
+  assert.equal(calculateLitresFromDip(chart, 15), 100);
+  assert.equal(calculateLitresFromDip(chart, 20), 150);
+});
+
+test("rejects dip measurements outside a valid calibration chart", () => {
+  const chart = [
+    { dipCm: 0, litres: 0 },
+    { dipCm: 10, litres: 50 },
+    { dipCm: 20, litres: 150 },
+  ];
+  assert.throws(() => calculateLitresFromDip(chart, 20.1), /exceeds the calibrated tank depth/);
+  assert.throws(() => calculateLitresFromDip([{ dipCm: 0, litres: 0 }], 5), /valid tank dip chart/);
 });
 
 test("keeps online collections outside the counter cash calculation", () => {

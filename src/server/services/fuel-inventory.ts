@@ -1,10 +1,17 @@
 import mongoose from "mongoose";
-import type { FuelPurchaseInput, FuelStockCountInput, FuelType } from "@/features/fuel/schemas/inventory";
+import type {
+  FuelPurchaseInput,
+  FuelStockCountInput,
+  FuelTankCalibrationInput,
+  FuelType,
+} from "@/features/fuel/schemas/inventory";
 import { AppError, isDuplicateKeyError } from "@/server/errors";
 import { withMongoTransaction } from "@/server/db/transaction";
+import { calculateLitresFromDip } from "@/lib/calculations";
 import AuditLog from "@/server/models/AuditLog";
 import FuelPurchase from "@/server/models/FuelPurchase";
 import FuelStockCount from "@/server/models/FuelStockCount";
+import FuelTankCalibration from "@/server/models/FuelTankCalibration";
 import PumpSettings from "@/server/models/PumpSettings";
 
 function roundLitres(litres: number) {
@@ -32,12 +39,12 @@ function purchaseMatches(existing: {
 function countMatches(existing: {
   fuelType: FuelType;
   dateKey: string;
-  physicalLitres: number;
+  dipCm?: number;
   reason: string;
-}, input: FuelStockCountInput, physicalLitres: number) {
+}, input: FuelStockCountInput, dipCm: number) {
   return existing.fuelType === input.fuelType
     && existing.dateKey === input.dateKey
-    && existing.physicalLitres === physicalLitres
+    && existing.dipCm === dipCm
     && existing.reason === input.reason.trim();
 }
 
@@ -108,16 +115,27 @@ export async function recordFuelPurchase(input: FuelPurchaseInput, userId: strin
 
 export async function recordFuelStockCount(input: FuelStockCountInput, userId: string, idempotencyKey: string) {
   if (!mongoose.Types.ObjectId.isValid(userId)) throw new AppError("Invalid staff account.", 403);
-  const physicalLitres = roundLitres(input.physicalLitres);
+  const dipCm = Number(input.dipCm.toFixed(2));
 
   try {
     return await withMongoTransaction(async session => {
       const existing = await FuelStockCount.findOne({ idempotencyKey }).session(session);
       if (existing) {
-        if (!countMatches(existing, input, physicalLitres)) {
+        if (!countMatches(existing, input, dipCm)) {
           throw new AppError("This submission key was already used for a different stock count.", 409);
         }
         return { stockCount: existing, duplicate: true };
+      }
+
+      const calibration = await FuelTankCalibration.findOne({ fuelType: input.fuelType }).session(session);
+      if (!calibration) {
+        throw new AppError(`Configure the ${input.fuelType} tank dip chart before recording a dip count.`, 409);
+      }
+      let physicalLitres: number;
+      try {
+        physicalLitres = calculateLitresFromDip(calibration.points, dipCm);
+      } catch (error) {
+        throw new AppError(error instanceof Error ? error.message : "Dip measurement is outside the calibration chart.", 400);
       }
 
       const settings = await PumpSettings.findOne({ key: "main" }).session(session);
@@ -131,6 +149,7 @@ export async function recordFuelStockCount(input: FuelStockCountInput, userId: s
       const [stockCount] = await FuelStockCount.create([{
         fuelType: input.fuelType,
         dateKey: input.dateKey,
+        dipCm,
         bookLitres,
         physicalLitres,
         varianceLitres,
@@ -155,12 +174,45 @@ export async function recordFuelStockCount(input: FuelStockCountInput, userId: s
     if (isDuplicateKeyError(error)) {
       const existing = await FuelStockCount.findOne({ idempotencyKey });
       if (existing) {
-        if (!countMatches(existing, input, physicalLitres)) {
+        if (!countMatches(existing, input, dipCm)) {
           throw new AppError("This submission key was already used for a different stock count.", 409);
         }
         return { stockCount: existing, duplicate: true };
       }
     }
+
     throw error;
   }
+}
+
+export async function saveFuelTankCalibration(input: FuelTankCalibrationInput, userId: string) {
+  if (!mongoose.Types.ObjectId.isValid(userId)) throw new AppError("Invalid owner account.", 403);
+
+  return withMongoTransaction(async session => {
+    let calibration = await FuelTankCalibration.findOne({ fuelType: input.fuelType }).session(session);
+    const previousData = calibration?.toObject();
+    if (calibration) {
+      calibration.points = input.points;
+      calibration.updatedBy = new mongoose.Types.ObjectId(userId);
+      await calibration.save({ session });
+    } else {
+      [calibration] = await FuelTankCalibration.create([{
+        fuelType: input.fuelType,
+        points: input.points,
+        updatedBy: new mongoose.Types.ObjectId(userId),
+      }], { session });
+    }
+
+    await AuditLog.create([{
+      userId: new mongoose.Types.ObjectId(userId),
+      action: previousData ? "updated" : "created",
+      recordType: "FuelTankCalibration",
+      recordId: calibration._id.toString(),
+      ...(previousData && { previousData }),
+      updatedData: calibration.toObject(),
+      reason: `${input.fuelType} tank dip calibration ${previousData ? "updated" : "configured"} with ${input.points.length} chart points`,
+    }], { session });
+
+    return calibration;
+  });
 }

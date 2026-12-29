@@ -20,13 +20,14 @@ import Employee from "@/server/models/Employee";
 import Attendance from "@/server/models/Attendance";
 import FuelPurchase from "@/server/models/FuelPurchase";
 import FuelStockCount from "@/server/models/FuelStockCount";
+import FuelTankCalibration from "@/server/models/FuelTankCalibration";
 import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
 import connectDB from "@/server/db/mongodb";
 import { createDailyRecord } from "@/server/services/daily-records";
 import { createDeposit } from "@/server/services/deposits";
 import { createExpense, recordPartyPayment, reversePartyPayment, updateExpense, deleteExpense, givePartyAdvance, reversePartyAdvance, getPartyCreditTotals } from "@/server/services/expenses";
 import { attendanceEmployeeExists } from "@/server/services/attendance";
-import { recordFuelPurchase, recordFuelStockCount } from "@/server/services/fuel-inventory";
+import { recordFuelPurchase, recordFuelStockCount, saveFuelTankCalibration } from "@/server/services/fuel-inventory";
 import { clearLoginAttempts, consumeLoginAttempt } from "@/server/services/login-rate-limit";
 
 let replicaSet: MongoMemoryReplSet;
@@ -42,7 +43,7 @@ before(async () => {
   const topology = await mongoose.connection.db?.admin().command({ hello: 1 });
   assert.equal(typeof topology?.setName, "string");
   await mongoose.connection.dropDatabase();
-  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), FuelPurchase.init(), FuelStockCount.init(), AuditLog.init()]);
+  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), FuelPurchase.init(), FuelStockCount.init(), FuelTankCalibration.init(), AuditLog.init()]);
   await PumpSettings.create({
     key: "main",
     initialMSReading: 1000,
@@ -91,18 +92,28 @@ test("bulk fuel purchases add stock once and physical counts reconcile it with a
     error => error instanceof AppError && error.status === 409,
   );
 
+  await saveFuelTankCalibration({
+    fuelType: "MS",
+    points: [
+      { dipCm: 0, litres: 0 },
+      { dipCm: 18.5, litres: 124.5 },
+      { dipCm: 30, litres: 300 },
+    ],
+  }, userId);
   const countInput: FuelStockCountInput = {
     fuelType: "MS",
     dateKey: "2026-12-21",
-    physicalLitres: 795.5,
+    dipCm: 18.5,
     reason: "Routine tank dip",
   };
   const count = await recordFuelStockCount(countInput, userId, "fuel-count-idempotency-test");
   const duplicateCount = await recordFuelStockCount(countInput, userId, "fuel-count-idempotency-test");
+  assert.equal(count.stockCount.dipCm, 18.5);
   assert.equal(count.stockCount.bookLitres, 800.123);
-  assert.equal(count.stockCount.varianceLitres, -4.623);
+  assert.equal(count.stockCount.physicalLitres, 124.5);
+  assert.equal(count.stockCount.varianceLitres, -675.623);
   assert.equal(duplicateCount.duplicate, true);
-  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 795.5);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 124.5);
   const audit = await AuditLog.find({
     recordType: { $in: ["FuelPurchase", "FuelStockCount"] },
     recordId: { $in: [first.purchase._id.toString(), count.stockCount._id.toString()] },
@@ -112,7 +123,6 @@ test("bulk fuel purchases add stock once and physical counts reconcile it with a
     ["FuelStockCount", "reconciled"],
   ]);
 });
-
 
 test("attendance only accepts existing employees", async () => {
   const employee = await Employee.create({
