@@ -7,6 +7,8 @@ export interface IPumpSettings {
   initialCounterCashPaise: number;
   msPricePaise: number;
   hsdPricePaise: number;
+  msBuyingPricePaise: number;
+  hsdBuyingPricePaise: number;
   msStockLitres: number;
   hsdStockLitres: number;
   msDensity: number;
@@ -26,6 +28,8 @@ const PumpSettingsSchema = new Schema<IPumpSettings>({
   initialCounterCashPaise: { type: Number, required: true, min: 0, default: 0 },
   msPricePaise: { type: Number, required: true, min: 0, default: 0 },
   hsdPricePaise: { type: Number, required: true, min: 0, default: 0 },
+  msBuyingPricePaise: { type: Number, required: true, min: 0, default: 0 },
+  hsdBuyingPricePaise: { type: Number, required: true, min: 0, default: 0 },
   msStockLitres: { type: Number, required: true, min: 0, default: 0 },
   hsdStockLitres: { type: Number, required: true, min: 0, default: 0 },
   msDensity: { type: Number, required: true, min: 0, default: 743.3 },

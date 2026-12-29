@@ -5,6 +5,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { GET as checkHealth } from "@/app/api/health/route";
 import type { DailyEntryInput } from "@/features/daily-records/schemas/entry";
 import type { DepositInput } from "@/features/deposits/schemas/deposit";
+import type { FuelPurchaseInput, FuelStockCountInput } from "@/features/fuel/schemas/inventory";
 import { AppError } from "@/server/errors";
 import BankDeposit from "@/server/models/BankDeposit";
 import DailyRecord from "@/server/models/DailyRecord";
@@ -17,12 +18,15 @@ import PartyAdvance from "@/server/models/PartyAdvance";
 import PartyTransaction from "@/server/models/PartyTransaction";
 import Employee from "@/server/models/Employee";
 import Attendance from "@/server/models/Attendance";
+import FuelPurchase from "@/server/models/FuelPurchase";
+import FuelStockCount from "@/server/models/FuelStockCount";
 import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
 import connectDB from "@/server/db/mongodb";
 import { createDailyRecord } from "@/server/services/daily-records";
 import { createDeposit } from "@/server/services/deposits";
 import { createExpense, recordPartyPayment, reversePartyPayment, updateExpense, deleteExpense, givePartyAdvance, reversePartyAdvance, getPartyCreditTotals } from "@/server/services/expenses";
 import { attendanceEmployeeExists } from "@/server/services/attendance";
+import { recordFuelPurchase, recordFuelStockCount } from "@/server/services/fuel-inventory";
 import { clearLoginAttempts, consumeLoginAttempt } from "@/server/services/login-rate-limit";
 
 let replicaSet: MongoMemoryReplSet;
@@ -38,7 +42,7 @@ before(async () => {
   const topology = await mongoose.connection.db?.admin().command({ hello: 1 });
   assert.equal(typeof topology?.setName, "string");
   await mongoose.connection.dropDatabase();
-  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), AuditLog.init()]);
+  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), FuelPurchase.init(), FuelStockCount.init(), AuditLog.init()]);
   await PumpSettings.create({
     key: "main",
     initialMSReading: 1000,
@@ -61,6 +65,54 @@ test("readiness accepts a transaction-capable MongoDB replica set", async () => 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok" });
 });
+
+test("bulk fuel purchases add stock once and physical counts reconcile it with an audit trail", async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const purchaseInput: FuelPurchaseInput = {
+    fuelType: "MS",
+    dateKey: "2026-12-20",
+    supplierName: "Test Fuel Supplier",
+    litres: 800.1234,
+    buyingPrice: 90.5,
+    invoiceNumber: "DEL-1001",
+    remarks: "Bulk petrol delivery",
+  };
+  const first = await recordFuelPurchase(purchaseInput, userId, "fuel-purchase-idempotency-test");
+  const duplicate = await recordFuelPurchase(purchaseInput, userId, "fuel-purchase-idempotency-test");
+  assert.equal(first.purchase.litres, 800.123);
+  assert.equal(first.purchase.buyingPricePaise, 9050);
+  assert.equal(first.purchase.totalCostPaise, 7241113);
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(await FuelPurchase.countDocuments(), 1);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 800.123);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msBuyingPricePaise, 9050);
+  await assert.rejects(
+    recordFuelPurchase({ ...purchaseInput, litres: 50 }, userId, "fuel-purchase-idempotency-test"),
+    error => error instanceof AppError && error.status === 409,
+  );
+
+  const countInput: FuelStockCountInput = {
+    fuelType: "MS",
+    dateKey: "2026-12-21",
+    physicalLitres: 795.5,
+    reason: "Routine tank dip",
+  };
+  const count = await recordFuelStockCount(countInput, userId, "fuel-count-idempotency-test");
+  const duplicateCount = await recordFuelStockCount(countInput, userId, "fuel-count-idempotency-test");
+  assert.equal(count.stockCount.bookLitres, 800.123);
+  assert.equal(count.stockCount.varianceLitres, -4.623);
+  assert.equal(duplicateCount.duplicate, true);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 795.5);
+  const audit = await AuditLog.find({
+    recordType: { $in: ["FuelPurchase", "FuelStockCount"] },
+    recordId: { $in: [first.purchase._id.toString(), count.stockCount._id.toString()] },
+  }).sort({ createdAt: 1 }).select("recordType action").lean();
+  assert.deepEqual(audit.map(entry => [entry.recordType, entry.action]), [
+    ["FuelPurchase", "created"],
+    ["FuelStockCount", "reconciled"],
+  ]);
+});
+
 
 test("attendance only accepts existing employees", async () => {
   const employee = await Employee.create({
@@ -86,6 +138,7 @@ test("recent activity excludes demo seed logs without hiding real audit events",
 });
 
 test("daily records and cash deposits remain consistent under concurrent writes", async () => {
+  await PumpSettings.updateOne({ key: "main" }, { $set: { msStockLitres: 100, hsdStockLitres: 100 } });
   const supervisorId = new mongoose.Types.ObjectId().toString();
   const entry: DailyEntryInput = {
     dateKey: "2026-12-15",
@@ -110,6 +163,10 @@ test("daily records and cash deposits remain consistent under concurrent writes"
   assert.equal(record.dispenserReadings.find(reading => reading.dispenserNumber === 2 && reading.fuelType === "MS")?.closing, 10);
   assert.equal(record.totalFuelSalesPaise, 600000);
   assert.equal(record.closingCounterCashPaise, 25000);
+  const stockAfterDailyRecord = await PumpSettings.findOne({ key: "main" });
+  assert.equal(stockAfterDailyRecord?.msStockLitres, 80);
+  assert.equal(stockAfterDailyRecord?.hsdStockLitres, 50);
+  assert.equal(await AuditLog.countDocuments({ recordType: "DailyRecord", recordId: record._id.toString(), action: "stock deducted" }), 1);
   await assert.rejects(
     createDailyRecord(entry, supervisorId),
     error => error instanceof AppError && error.status === 409,
@@ -171,6 +228,26 @@ test("daily records and cash deposits remain consistent under concurrent writes"
   }, supervisorId);
   assert.equal(followingDay.readings.MS.opening, 1022);
   assert.equal(followingDay.readings.HSD.opening, 2052);
+  const stockBeforeRejectedEntry = await PumpSettings.findOne({ key: "main" });
+  await assert.rejects(
+    createDailyRecord({
+      ...nextDay,
+      dateKey: "2026-12-18",
+      dispenser1: {
+        MS: { ...nextDay.dispenser1.MS, closing: 1300 },
+        HSD: { ...nextDay.dispenser1.HSD, closing: 2027 },
+      },
+      dispenser2: {
+        MS: { ...nextDay.dispenser2.MS, closing: 12 },
+        HSD: { ...nextDay.dispenser2.HSD, closing: 27 },
+      },
+    }, supervisorId),
+    error => error instanceof AppError && error.message.includes("Insufficient MS stock"),
+  );
+  assert.equal(await DailyRecord.exists({ dateKey: "2026-12-18" }), null);
+  const stockAfterRejectedEntry = await PumpSettings.findOne({ key: "main" });
+  assert.equal(stockAfterRejectedEntry?.msStockLitres, stockBeforeRejectedEntry?.msStockLitres);
+  assert.equal(stockAfterRejectedEntry?.hsdStockLitres, stockBeforeRejectedEntry?.hsdStockLitres);
   await assert.rejects(
     createDailyRecord({ ...entry, dateKey: "2026-12-14" }, supervisorId),
     error => error instanceof AppError && error.status === 409,

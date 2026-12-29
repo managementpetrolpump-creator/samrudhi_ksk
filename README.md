@@ -84,6 +84,7 @@ npm start
 - Daily closing and deposits use MongoDB transactions; authentication limits failed attempts per username/role.
 - `GET /api/health` checks for a transaction-capable MongoDB deployment and can be used as a hosting-platform readiness endpoint.
 - Fuel prices are manually managed. Stock is not shown as a fabricated estimate.
+- Fuel Management records bulk deliveries by fuel type, supplier, litres and buying rate; received fuel increases available stock. Daily meter readings deduct litres sold, while physical stock counts reconcile the book balance and record any variance in Audit History.
 - Online collections are tracked separately and do not affect counter cash.
 
 ## Production deployment checklist

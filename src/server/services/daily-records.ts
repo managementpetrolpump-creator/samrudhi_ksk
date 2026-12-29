@@ -6,6 +6,7 @@ import BankDeposit from "@/server/models/BankDeposit";
 import DailyRecord, { type IDailyRecord } from "@/server/models/DailyRecord";
 import PumpSettings from "@/server/models/PumpSettings";
 import { withMongoTransaction } from "@/server/db/transaction";
+import AuditLog from "@/server/models/AuditLog";
 
 type FuelType = "MS" | "HSD";
 
@@ -89,6 +90,25 @@ export async function createDailyRecord(input: DailyEntryInput, supervisorId: st
       };
       const ms = aggregate("MS");
       const hsd = aggregate("HSD");
+      const stockBefore = {
+        MS: settings.msStockLitres,
+        HSD: settings.hsdStockLitres,
+      };
+      const updateStock = (fuelType: FuelType, litresSold: number) => {
+        const available = settings[fuelType === "MS" ? "msStockLitres" : "hsdStockLitres"];
+        const remaining = Number((available - litresSold).toFixed(3));
+        if (remaining < 0) {
+          throw new AppError(
+            `Insufficient ${fuelType} stock: ${available.toFixed(3)} L available, ${litresSold.toFixed(3)} L sold.`,
+            400,
+          );
+        }
+        if (fuelType === "MS") settings.msStockLitres = remaining;
+        else settings.hsdStockLitres = remaining;
+      };
+      updateStock("MS", ms.litresSold);
+      updateStock("HSD", hsd.litresSold);
+      await settings.save({ session });
       const totalSalesPaise = ms.totalSalesPaise + hsd.totalSalesPaise;
       const cashPaise = Math.round(input.cashCollection * 100);
       const onlinePaise = Math.round(input.onlineCollection * 100);
@@ -121,6 +141,18 @@ export async function createDailyRecord(input: DailyEntryInput, supervisorId: st
         supervisorId,
       });
       await record.save({ session });
+      await AuditLog.create([{
+        userId: record.supervisorId,
+        action: "stock deducted",
+        recordType: "DailyRecord",
+        recordId: record._id.toString(),
+        previousData: stockBefore,
+        updatedData: {
+          MS: { soldLitres: ms.litresSold, remainingLitres: settings.msStockLitres },
+          HSD: { soldLitres: hsd.litresSold, remainingLitres: settings.hsdStockLitres },
+        },
+        reason: `Daily fuel sales deducted from stock for ${input.dateKey}`,
+      }], { session });
       return record;
     });
   } catch (error) {
