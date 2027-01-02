@@ -9,12 +9,12 @@ import connectDB from "@/server/db/mongodb";
 import DailyRecord from "@/server/models/DailyRecord";
 import BankDeposit from "@/server/models/BankDeposit";
 import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
-import SalaryRecord from "@/server/models/SalaryRecord";
 import DailyExpense from "@/server/models/DailyExpense";
 import Party from "@/server/models/Party";
 import PartyPayment from "@/server/models/PartyPayment";
 import PumpSettings from "@/server/models/PumpSettings";
 import { money } from "@/lib/format";
+import { resolveCurrentCounterBalancePaise } from "@/lib/calculations";
 import SalesChart from "@/features/dashboard/components/SalesChart";
 import DashboardBanner from "@/features/dashboard/components/DashboardBanner";
 import IndianOilDashboardSummary from "@/features/indian-oil/components/IndianOilDashboardSummary";
@@ -26,18 +26,12 @@ export default async function SupervisorDashboard() {
   const user = await requireRole("supervisor");
   await connectDB();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const [record, deposits, recent, settings, auditLogs, salaries, expenseData, pumpAccountBalance] = await Promise.all([
+  const [record, deposits, recent, settings, auditLogs, expenseData, pumpAccountBalance] = await Promise.all([
     DailyRecord.findOne({ dateKey: today }),
     BankDeposit.find({ dateKey: today }).sort({ createdAt: -1 }).select("bankName referenceNumber amountPaise").lean(),
-    DailyRecord.find().sort({ dateKey: -1 }).limit(31).select("dateKey readings status").lean(),
+    DailyRecord.find().sort({ dateKey: -1 }).limit(31).select("dateKey readings status closingCounterCashPaise").lean(),
     PumpSettings.findOne({ key: "main" }).select("initialCounterCashPaise msPricePaise hsdPricePaise"),
     AuditLog.find(AUDIT_ACTIVITY_FILTER).sort({ createdAt: -1 }).limit(6).select("action recordType createdAt").lean(),
-    SalaryRecord.find({
-      paymentDate: {
-        $gte: new Date(`${today}T00:00:00+05:30`),
-        $lt: new Date(`${today}T23:59:59+05:30`),
-      },
-    }).select("paidAmountPaise").lean(),
     (async () => {
       const monthPrefix = today.slice(0, 7);
       const [todayExpenses, monthlyExpenses, parties, payments] = await Promise.all([
@@ -73,11 +67,12 @@ export default async function SupervisorDashboard() {
   const msPrice = record?.readings?.MS?.sellingPrice ?? (settings?.msPricePaise ?? 0) / 100;
   const hsdPrice = record?.readings?.HSD?.sellingPrice ?? (settings?.hsdPricePaise ?? 0) / 100;
   const revenue = record?.totalFuelSalesPaise || 0;
-  const openingCash = record?.openingCounterCashPaise || settings?.initialCounterCashPaise || 0;
   const todayDeposits = deposits.reduce((sum, deposit) => sum + deposit.amountPaise, 0);
-  const todayExpenses = salaries.reduce((sum, salary) => sum + salary.paidAmountPaise, 0);
-  const closingCash = record?.closingCounterCashPaise
-    ?? openingCash + (record?.cashCollectionPaise || 0) - todayDeposits - todayExpenses;
+  const closingCash = resolveCurrentCounterBalancePaise(
+    record?.closingCounterCashPaise,
+    recent[0]?.closingCounterCashPaise,
+    settings?.initialCounterCashPaise,
+  );
   const cashCollection = record?.cashCollectionPaise || 0;
   const onlineCollection = record?.onlineCollectionPaise || 0;
   const submitted = Boolean(record);

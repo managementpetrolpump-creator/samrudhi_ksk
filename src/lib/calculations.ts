@@ -81,3 +81,11 @@ export function calculateClosingCash(opening: number, cashCollection: number, ca
   if (closing < 0) throw new Error("Cash deposits exceed available counter cash.");
   return Number(closing.toFixed(2));
 }
+
+export function resolveCurrentCounterBalancePaise(
+  todayClosingPaise: number | null | undefined,
+  latestClosingPaise: number | null | undefined,
+  initialCounterCashPaise: number | null | undefined,
+) {
+  return todayClosingPaise ?? latestClosingPaise ?? initialCounterCashPaise ?? 0;
+}

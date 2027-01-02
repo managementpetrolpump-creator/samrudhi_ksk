@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateClosingCash, calculateFuel, calculateLitresFromDip, IOCL_20KL_TANK_CHART } from "@/lib/calculations";
+import { calculateClosingCash, calculateFuel, calculateLitresFromDip, IOCL_20KL_TANK_CHART, resolveCurrentCounterBalancePaise } from "@/lib/calculations";
 import { escapeHtml } from "@/lib/escape-html";
 
 test("calculates litres and rounds fuel sales to paise", () => {
@@ -52,6 +52,12 @@ test("keeps online collections outside the counter cash calculation", () => {
 
 test("rejects cash deposits above available cash", () => {
   assert.throws(() => calculateClosingCash(100, 50, 151), /Cash deposits exceed available counter cash/);
+});
+
+test("counter balance uses the latest recorded close before initial cash", () => {
+  assert.equal(resolveCurrentCounterBalancePaise(undefined, 125000, 50000), 125000);
+  assert.equal(resolveCurrentCounterBalancePaise(0, 125000, 50000), 0);
+  assert.equal(resolveCurrentCounterBalancePaise(undefined, undefined, 50000), 50000);
 });
 
 test("escapes stored text before rendering it in HTML reports", () => {

@@ -14,6 +14,7 @@ import DailyExpense from "@/server/models/DailyExpense";
 import Party from "@/server/models/Party";
 import PartyPayment from "@/server/models/PartyPayment";
 import IndianOilDashboardSummary from "@/features/indian-oil/components/IndianOilDashboardSummary";
+import { resolveCurrentCounterBalancePaise } from "@/lib/calculations";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,11 @@ export default async function OwnerDashboard() {
     HSD: r.readings?.HSD?.totalSalesPaise ? r.readings.HSD.totalSalesPaise / 100 : 0,
   }));
   const meterRecord = record ?? latestRecord;
+  const counterBalancePaise = resolveCurrentCounterBalancePaise(
+    record?.closingCounterCashPaise,
+    latestRecord?.closingCounterCashPaise,
+    settings?.initialCounterCashPaise,
+  );
   const msPrice = meterRecord?.readings?.MS?.sellingPrice ?? ((settings?.msPricePaise ?? 0)/100);
   const hsdPrice = meterRecord?.readings?.HSD?.sellingPrice ?? ((settings?.hsdPricePaise ?? 0)/100);
   const d1MS = meterRecord?.dispenserReadings?.find(reading => reading.dispenserNumber === 1 && reading.fuelType === "MS");
@@ -64,7 +70,7 @@ export default async function OwnerDashboard() {
       <StatCard tone="green" title="Today's Total Sales" value={money((record?.totalFuelSalesPaise ?? 0)/100)} note="Fuel sales" />
       <StatCard tone="blue" title="MS (Petrol) Sold" value={`${record?.readings?.MS?.litresSold?.toFixed(0) ?? "0"} L`} note={money((record?.readings?.MS?.totalSalesPaise ?? 0)/100)} />
       <StatCard tone="orange" title="HSD (Diesel) Sold" value={`${record?.readings?.HSD?.litresSold?.toFixed(0) ?? "0"} L`} note={money((record?.readings?.HSD?.totalSalesPaise ?? 0)/100)} />
-      <StatCard tone="purple" title="Counter Balance" value={money((record?.closingCounterCashPaise ?? settings?.initialCounterCashPaise ?? 0)/100)} note="Available cash" />
+      <StatCard tone="purple" title="Counter Balance" value={money(counterBalancePaise / 100)} note="Available cash" />
     </div>
     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
       {[["Today's Expenses", money(partyMetrics.todayExpensePaise / 100)],["Monthly Expenses", money(partyMetrics.monthlyExpensePaise / 100)],["Party Outstanding", money(partyMetrics.totalOutstandingPaise / 100)],["Available Advances", money(partyMetrics.totalAdvancePaise / 100)],["Payments Received", money(partyMetrics.paymentsPaise / 100)],["Pending Parties", String(partyMetrics.pending)],["Settled Parties", String(partyMetrics.settled)]].map(([label, value]) => <section key={label} className="app-card px-3 py-3"><p className="text-[11px] font-bold text-slate-400">{label}</p><p className="mt-1 text-base font-black text-slate-800">{value}</p></section>)}
@@ -105,7 +111,7 @@ export default async function OwnerDashboard() {
           <SummaryLine icon={<Banknote className="h-4 w-4"/>} label="Cash Collection" value={money((record?.cashCollectionPaise ?? 0)/100)} tone="green"/>
           <SummaryLine icon={<WalletCards className="h-4 w-4"/>} label="Online Collection" value={money((record?.onlineCollectionPaise ?? 0)/100)} tone="purple"/>
           <SummaryLine icon={<Landmark className="h-4 w-4"/>} label="Bank Deposits" value={money(deposits.filter(d=>d.source==="cash").reduce((sum,d)=>sum+d.amountPaise,0)/100)} tone="blue"/>
-          <SummaryLine icon={<CircleDollarSign className="h-4 w-4"/>} label="Cash in Counter" value={money((record?.closingCounterCashPaise ?? settings?.initialCounterCashPaise ?? 0)/100)} tone="orange"/>
+          <SummaryLine icon={<CircleDollarSign className="h-4 w-4"/>} label="Cash in Counter" value={money(counterBalancePaise / 100)} tone="orange"/>
         </div>
       </section>
       <section id="recent-activities" className="app-card p-5">
