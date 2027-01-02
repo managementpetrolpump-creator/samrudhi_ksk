@@ -5,6 +5,7 @@ import connectDB from "@/server/db/mongodb";
 import DailyRecord from "@/server/models/DailyRecord";
 import BankDeposit from "@/server/models/BankDeposit";
 import { money } from "@/lib/format";
+import { ChevronDown, Fuel } from "lucide-react";
 import IndianOilAccounts from "@/features/indian-oil/components/IndianOilAccounts";
 import PumpAccountSection from "@/features/pump-account/components/PumpAccountSection";
 
@@ -39,61 +40,74 @@ export default async function SupervisorCashbook() {
   ]);
   return (
     <DashboardShell role="supervisor" name={user.name}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="mb-4">
         <div>
-          <h1 className="page-title text-2xl font-bold">Fuel Sales &amp; Indian Oil Accounts</h1>
-          <p className="mt-1 text-sm text-slate-500">View daily retail fuel sales and the Indian Oil supplier ledger together. Their totals remain separate.</p>
+          <h1 className="page-title text-xl font-bold sm:text-2xl">Fuel Sales &amp; Indian Oil Accounts</h1>
+          <p className="mt-1 text-sm text-slate-500">Sales, pump funds, and Indian Oil records in one place. Each balance stays separate.</p>
         </div>
-        <nav aria-label="Page sections" className="flex gap-2 text-sm font-semibold">
-          <a href="#fuel-sales" className="rounded-lg border bg-white px-3 py-2 text-slate-700 hover:bg-slate-50">Fuel sales</a>
-          <a href="#pump-account" className="rounded-lg border bg-white px-3 py-2 text-slate-700 hover:bg-slate-50">Pump account balance</a>
-          <a href="#indian-oil-account" className="rounded-lg border bg-white px-3 py-2 text-slate-700 hover:bg-slate-50">Indian Oil account</a>
-        </nav>
+        <p className="mt-2 text-xs text-slate-500">Choose a section below to open it. Only one section stays expanded at a time.</p>
       </div>
 
-      <section id="fuel-sales" className="mt-6 scroll-mt-24 space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-slate-800">Fuel Sales</h2>
-          <p className="mt-1 text-xs text-slate-500">Summary covers all daily records; the table shows the latest 100 daily closes.</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Summary label="Fuel sales · all records" value={money((totals?.totalFuelSalesPaise ?? 0) / 100)} />
-          <Summary label="Cash collected · all records" value={money((totals?.cashCollectionPaise ?? 0) / 100)} />
-          <Summary label="Online collected · all records" value={money((totals?.onlineCollectionPaise ?? 0) / 100)} />
-          <Summary label="Bank deposits · all records" value={money((deposits?.depositsPaise ?? 0) / 100)} />
-        </div>
+      <details id="fuel-sales" name="cashbook-sections" open className="app-card group overflow-hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><Fuel className="h-5 w-5" /></span>
+            <span className="min-w-0">
+              <span className="block font-bold text-slate-800">Fuel sales</span>
+              <span className="block text-xs text-slate-500">All-time totals and the latest daily closes</span>
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500">
+            {records.length} recent {records.length === 1 ? "close" : "closes"}
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Summary label="Fuel sales · all records" value={money((totals?.totalFuelSalesPaise ?? 0) / 100)} />
+            <Summary label="Cash collected · all records" value={money((totals?.cashCollectionPaise ?? 0) / 100)} />
+            <Summary label="Online collected · all records" value={money((totals?.onlineCollectionPaise ?? 0) / 100)} />
+            <Summary label="Bank deposits · all records" value={money((deposits?.depositsPaise ?? 0) / 100)} />
+          </div>
 
-        <div className="table-shell">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Petrol sold</th>
-                <th>Diesel sold</th>
-                <th>Fuel sales</th>
-                <th>Cash</th>
-                <th>Online</th>
-                <th>Counter closing</th>
-              </tr>
-            </thead>
-            <tbody>
-              {records.map(record => (
-                <tr key={record._id.toString()}>
-                  <td>{record.dateKey}</td>
-                  <td>{record.readings.MS.litresSold.toLocaleString("en-IN", { maximumFractionDigits: 3 })} L</td>
-                  <td>{record.readings.HSD.litresSold.toLocaleString("en-IN", { maximumFractionDigits: 3 })} L</td>
-                  <td>{money(record.totalFuelSalesPaise / 100)}</td>
-                  <td>{money(record.cashCollectionPaise / 100)}</td>
-                  <td>{money(record.onlineCollectionPaise / 100)}</td>
-                  <td>{money(record.closingCounterCashPaise / 100)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {records.length === 0 && <p className="p-6 text-sm text-slate-500">No fuel sales recorded yet.</p>}
+          {records.length > 0 ? (
+            <div className="table-shell max-h-[28rem] overflow-y-auto">
+              <table>
+                <thead className="sticky top-0 z-10">
+                  <tr>
+                    <th>Date</th>
+                    <th>Petrol sold</th>
+                    <th>Diesel sold</th>
+                    <th>Fuel sales</th>
+                    <th>Cash</th>
+                    <th>Online</th>
+                    <th>Counter closing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {records.map(record => (
+                    <tr key={record._id.toString()}>
+                      <td>{record.dateKey}</td>
+                      <td>{record.readings.MS.litresSold.toLocaleString("en-IN", { maximumFractionDigits: 3 })} L</td>
+                      <td>{record.readings.HSD.litresSold.toLocaleString("en-IN", { maximumFractionDigits: 3 })} L</td>
+                      <td>{money(record.totalFuelSalesPaise / 100)}</td>
+                      <td>{money(record.cashCollectionPaise / 100)}</td>
+                      <td>{money(record.onlineCollectionPaise / 100)}</td>
+                      <td>{money(record.closingCounterCashPaise / 100)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center">
+              <p className="font-semibold text-slate-700">No fuel sales recorded yet</p>
+              <p className="mt-1 text-sm text-slate-500">Save a daily close to see sales and collections here.</p>
+            </div>
+          )}
+          <Link href="/supervisor/daily-entry" className="inline-block text-sm font-semibold text-[#006b3c] hover:underline">Open daily fuel entry</Link>
         </div>
-        <Link href="/supervisor/daily-entry" className="inline-block text-sm font-semibold text-[#006b3c] hover:underline">Open daily fuel entry</Link>
-      </section>
+      </details>
 
       <PumpAccountSection />
       <IndianOilAccounts />
@@ -103,9 +117,9 @@ export default async function SupervisorCashbook() {
 
 function Summary({ label, value }: { label: string; value: string }) {
   return (
-    <section className="app-card p-5">
-      <p className="text-xs font-bold text-slate-500">{label}</p>
-      <p className="mt-2 text-xl font-bold">{value}</p>
-    </section>
+    <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <p className="text-[11px] font-semibold leading-snug text-slate-500">{label}</p>
+      <p className="mt-2 text-base font-bold text-slate-900">{value}</p>
+    </div>
   );
 }

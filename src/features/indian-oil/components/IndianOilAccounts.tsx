@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
+import { ChevronDown, Landmark } from "lucide-react";
 import type {
   IndianOilEntryType,
   IndianOilPaymentMode,
@@ -48,18 +49,35 @@ function displayMonth(monthKey: string) {
     .format(new Date(Date.UTC(year, month - 1, 1)));
 }
 
-function SummaryCard({ label, value, tone }: { label: string; value: string; tone: "blue" | "green" | "orange" | "purple" | "teal" }) {
-  const tones = {
-    blue: "bg-blue-100 text-blue-700",
-    green: "bg-green-100 text-green-700",
-    orange: "bg-orange-100 text-orange-700",
-    purple: "bg-purple-100 text-purple-700",
-    teal: "bg-teal-100 text-teal-700",
+type SummaryMetric = { label: string; value: string };
+
+function SummaryGroup({
+  title,
+  metrics,
+  accent,
+  layout = "rows",
+}: {
+  title: string;
+  metrics: SummaryMetric[];
+  accent: "green" | "blue" | "purple";
+  layout?: "rows" | "grid";
+}) {
+  const accents = {
+    green: "border-l-green-600",
+    blue: "border-l-blue-600",
+    purple: "border-l-purple-600",
   };
   return (
-    <section className="app-card p-4">
-      <p className="text-xs font-bold text-slate-500">{label}</p>
-      <p className={`mt-3 inline-flex rounded-lg px-3 py-2 text-lg font-black ${tones[tone]}`}>{value}</p>
+    <section className={`rounded-xl border border-l-4 border-slate-200 bg-white p-3 ${accents[accent]}`}>
+      <h3 className="text-xs font-bold text-slate-700">{title}</h3>
+      <dl className={`mt-2 ${layout === "grid" ? "grid grid-cols-2 gap-x-3 gap-y-2" : "space-y-2"}`}>
+        {metrics.map(metric => (
+          <div key={metric.label} className={`${layout === "grid" ? "border-t border-slate-100 pt-2" : "flex items-baseline justify-between gap-2 border-t border-slate-100 pt-2"} first:border-t-0 first:pt-0`}>
+            <dt className="text-[11px] leading-snug text-slate-500">{metric.label}</dt>
+            <dd className={`text-sm font-bold text-slate-900 ${layout === "grid" ? "mt-0.5" : "shrink-0 text-right"}`}>{metric.value}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -214,6 +232,7 @@ export default function IndianOilAccounts() {
 
   const summary = result?.summary;
   const monthLabel = result ? displayMonth(result.summaryMonth) : "Selected month";
+  const summaryMoney = (value?: number) => result ? money((value ?? 0) / 100) : "—";
   const entryTypeLabels: Record<IndianOilEntryType, string> = {
     payment: "Payment to Indian Oil",
     commission: "Commission credit",
@@ -232,100 +251,144 @@ export default function IndianOilAccounts() {
     log_charge: "Log Charge (₹)",
     emi: "EMI Amount (₹)",
   };
+  const saveLabels: Record<IndianOilEntryType, string> = {
+    payment: "Save Indian Oil payment",
+    commission: "Save commission credit",
+    log_charge: "Save log charge",
+    emi: "Save EMI record",
+  };
 
   return (
-    <section id="indian-oil-account" className="mt-8 scroll-mt-24 space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-slate-800">Indian Oil Account Entry</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Record actual supplier payments. Commission credits are maintained separately and are not payments, expenses, or profit deductions.
-        </p>
-      </div>
+    <details id="indian-oil-account" name="cashbook-sections" className="app-card group mt-3 overflow-hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-700"><Landmark className="h-5 w-5" /></span>
+          <span className="min-w-0">
+            <span className="block font-bold text-slate-800">Indian Oil account</span>
+            <span className="block text-xs text-slate-500">Payments, commission, log charges, and EMI</span>
+          </span>
+        </span>
+        <span className="flex max-w-[42vw] shrink-0 items-center gap-2">
+          <span className="truncate text-right text-xs font-semibold text-slate-500">
+            {result
+              ? `${monthLabel} · ${summaryMoney(summary?.monthPaymentPaise)} paid`
+              : error
+                ? "Totals unavailable"
+                : "Loading totals..."}
+          </span>
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <SummaryCard label="Today’s Indian Oil Payment" value={money((summary?.todayPaymentPaise ?? 0) / 100)} tone="blue" />
-        <SummaryCard label={`Payments · ${monthLabel}`} value={money((summary?.monthPaymentPaise ?? 0) / 100)} tone="green" />
-        <SummaryCard label="Total Payments Made to Indian Oil" value={money((summary?.totalPaymentPaise ?? 0) / 100)} tone="orange" />
-        <SummaryCard label={`Commission Credits · ${monthLabel} (separate)`} value={money((summary?.monthCommissionPaise ?? 0) / 100)} tone="purple" />
-        <SummaryCard label="Total Commission Credits (separate)" value={money((summary?.totalCommissionPaise ?? 0) / 100)} tone="teal" />
-        <SummaryCard label={`Log Charges · ${monthLabel} (separate)`} value={money((summary?.monthLogChargePaise ?? 0) / 100)} tone="orange" />
-        <SummaryCard label="Total Log Charges (separate)" value={money((summary?.totalLogChargePaise ?? 0) / 100)} tone="blue" />
-        <SummaryCard label={`EMI · ${monthLabel} (separate)`} value={money((summary?.monthEmiPaise ?? 0) / 100)} tone="green" />
-        <SummaryCard label="Total EMI (separate)" value={money((summary?.totalEmiPaise ?? 0) / 100)} tone="purple" />
-      </div>
-
-      <form onSubmit={submit} className="app-card grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
-        <div className="md:col-span-2 xl:col-span-3">
-          <h3 className="font-bold text-slate-800">{editing ? "Edit Indian Oil Entry" : "New Entry"}</h3>
-          <p className="mt-1 text-xs text-slate-500">
-            {editing
-              ? "A reason is required and the change will be written to audit history."
-              : "Record Indian Oil payments, commission credits, log charges, and EMI separately. Log charges and EMI stay out of supplier payment and commission totals."}
-          </p>
+      <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SummaryGroup
+            title="Payments to Indian Oil"
+            accent="green"
+            metrics={[
+              { label: "Today", value: summaryMoney(summary?.todayPaymentPaise) },
+              { label: monthLabel, value: summaryMoney(summary?.monthPaymentPaise) },
+              { label: "All time", value: summaryMoney(summary?.totalPaymentPaise) },
+            ]}
+          />
+          <SummaryGroup
+            title="Commission credits · separate"
+            accent="blue"
+            metrics={[
+              { label: monthLabel, value: summaryMoney(summary?.monthCommissionPaise) },
+              { label: "All time", value: summaryMoney(summary?.totalCommissionPaise) },
+            ]}
+          />
+          <SummaryGroup
+            title="Other entries · separate"
+            accent="purple"
+            layout="grid"
+            metrics={[
+              { label: `Log charges · ${monthLabel}`, value: summaryMoney(summary?.monthLogChargePaise) },
+              { label: "Log charges · all time", value: summaryMoney(summary?.totalLogChargePaise) },
+              { label: `EMI · ${monthLabel}`, value: summaryMoney(summary?.monthEmiPaise) },
+              { label: "EMI · all time", value: summaryMoney(summary?.totalEmiPaise) },
+            ]}
+          />
         </div>
-        <label className="block text-sm font-medium text-slate-700">
-          Entry type
-          <select
-            required
-            disabled={Boolean(editing)}
-            value={entryType}
-            onChange={event => setEntryType(event.target.value as IndianOilEntryType)}
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-3"
-          >
-            <option value="payment">Payment made to Indian Oil</option>
-            <option value="commission">Commission credit received</option>
-            <option value="log_charge">Log charge</option>
-            <option value="emi">EMI</option>
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          {dateLabels[entryType]}
-          <input required type="date" value={dateKey} onChange={event => setDateKey(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          {amountLabels[entryType]}
-          <input required type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          {entryType === "commission" ? "Credit Mode" : "Payment Mode"}
-          <select required value={paymentMode} onChange={event => setPaymentMode(event.target.value as IndianOilPaymentMode)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-3">
-            {paymentModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Transaction Reference Number (optional)
-          <input maxLength={100} value={referenceNumber} onChange={event => setReferenceNumber(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">
-          Remarks (optional)
-          <input maxLength={500} value={remarks} onChange={event => setRemarks(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
-        </label>
-        {editing && (
-          <label className="block text-sm font-medium text-slate-700 md:col-span-2 xl:col-span-3">
-            Reason for edit (required)
-            <input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
-          </label>
-        )}
-        {message && <p role="status" className="text-sm text-green-700 md:col-span-2 xl:col-span-3">{message}</p>}
-        {error && <p role="alert" className="text-sm text-red-700 md:col-span-2 xl:col-span-3">{error}</p>}
-        <div className="flex flex-wrap gap-3 md:col-span-2 xl:col-span-3">
-          <button disabled={submitting} className="primary-button disabled:opacity-60">
-            {submitting ? "Saving..." : editing ? "Save audited changes" : entryType === "payment" ? "Save payment" : "Save commission credit"}
-          </button>
-          {editing && <button type="button" onClick={resetForm} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cancel edit</button>}
-        </div>
-      </form>
 
-      <section className="app-card p-5">
-        <div className="flex flex-col gap-3">
-          <div>
-            <h3 className="font-bold text-slate-800">Indian Oil Account Entry History</h3>
-            <p className="mt-1 text-xs text-slate-500">Reversed entries remain visible for audit and are excluded from totals.</p>
+        <form onSubmit={submit} className="app-card grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 sm:col-span-2 xl:col-span-3">
+            <div>
+              <h3 className="font-bold text-slate-800">{editing ? "Edit Indian Oil entry" : "Record an account entry"}</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                {editing
+                  ? "A reason is required; the change is saved to audit history."
+                  : "Select one entry type. Payments, credits, charges, and EMI are tracked separately."}
+              </p>
+            </div>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{entryTypeLabels[entryType]}</span>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <label className="block text-sm font-medium text-slate-700">
+          <label className="field-label">
+            Entry type
+            <select
+              required
+              disabled={Boolean(editing)}
+              value={entryType}
+              onChange={event => setEntryType(event.target.value as IndianOilEntryType)}
+              className="field-control !mt-1 bg-white"
+            >
+              <option value="payment">Payment made to Indian Oil</option>
+              <option value="commission">Commission credit received</option>
+              <option value="log_charge">Log charge</option>
+              <option value="emi">EMI</option>
+            </select>
+          </label>
+          <label className="field-label">
+            {dateLabels[entryType]}
+            <input required type="date" value={dateKey} onChange={event => setDateKey(event.target.value)} className="field-control !mt-1" />
+          </label>
+          <label className="field-label">
+            {amountLabels[entryType]}
+            <input required type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} className="field-control !mt-1" />
+          </label>
+          <label className="field-label">
+            {entryType === "commission" ? "Credit mode" : "Payment mode"}
+            <select required value={paymentMode} onChange={event => setPaymentMode(event.target.value as IndianOilPaymentMode)} className="field-control !mt-1 bg-white">
+              {paymentModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
+            </select>
+          </label>
+          <label className="field-label">
+            Reference number (optional)
+            <input maxLength={100} value={referenceNumber} onChange={event => setReferenceNumber(event.target.value)} className="field-control !mt-1" />
+          </label>
+          <label className="field-label">
+            Remarks (optional)
+            <input maxLength={500} value={remarks} onChange={event => setRemarks(event.target.value)} className="field-control !mt-1" />
+          </label>
+          {editing && (
+            <label className="field-label sm:col-span-2 xl:col-span-3">
+              Reason for edit (required)
+              <input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} className="field-control !mt-1" />
+            </label>
+          )}
+          {message && <p role="status" className="text-sm text-green-700 sm:col-span-2 xl:col-span-3">{message}</p>}
+          <div className="flex flex-wrap gap-3 sm:col-span-2 xl:col-span-3">
+            <button disabled={submitting} className="primary-button disabled:opacity-60">
+              {submitting ? "Saving..." : editing ? "Save audited changes" : saveLabels[entryType]}
+            </button>
+            {editing && <button type="button" onClick={resetForm} className="rounded-lg border px-4 py-2 text-sm font-semibold">Cancel edit</button>}
+          </div>
+        </form>
+
+        <section className="app-card p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-800">Entry history</h3>
+              <p className="mt-1 text-xs text-slate-500">Reversed entries remain visible for audit and do not count in totals.</p>
+            </div>
+            {result && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{result.total} total</span>}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="field-label">
               Entry type
-              <select value={filterType} onChange={event => { setLoading(true); setPage(1); setFilterType(event.target.value as "all" | IndianOilEntryType); }} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-3">
+              <select value={filterType} onChange={event => { setLoading(true); setPage(1); setFilterType(event.target.value as "all" | IndianOilEntryType); }} className="field-control !mt-1 bg-white">
                 <option value="all">All entries</option>
                 <option value="payment">Payments only</option>
                 <option value="commission">Commission credits only</option>
@@ -333,77 +396,82 @@ export default function IndianOilAccounts() {
                 <option value="emi">EMI only</option>
               </select>
             </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Date-wise filter
-              <input type="date" value={filterDate} onChange={event => { setLoading(true); setPage(1); setFilterDate(event.target.value); setFilterMonth(""); }} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
+            <label className="field-label">
+              Specific date
+              <input type="date" value={filterDate} onChange={event => { setLoading(true); setPage(1); setFilterDate(event.target.value); setFilterMonth(""); }} className="field-control !mt-1" />
             </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Monthly filter
-              <input type="month" value={filterMonth} onChange={event => { setLoading(true); setPage(1); setFilterMonth(event.target.value); setFilterDate(""); }} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
+            <label className="field-label">
+              Month
+              <input type="month" value={filterMonth} onChange={event => { setLoading(true); setPage(1); setFilterMonth(event.target.value); setFilterDate(""); }} className="field-control !mt-1" />
             </label>
             <div className="flex items-end">
-              <button type="button" onClick={() => { if (filterDate || filterMonth || filterType !== "all") setLoading(true); setPage(1); setFilterDate(""); setFilterMonth(""); setFilterType("all"); }} className="w-full rounded-lg border px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              <button type="button" onClick={() => { if (filterDate || filterMonth || filterType !== "all") setLoading(true); setPage(1); setFilterDate(""); setFilterMonth(""); setFilterType("all"); }} className="w-full rounded-lg border px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                 Clear filters
               </button>
             </div>
           </div>
-        </div>
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-          <table className="w-full min-w-[980px] text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-3 py-3">Date</th>
-                <th className="px-3 py-3">Entry</th>
-                <th className="px-3 py-3">Amount</th>
-                <th className="px-3 py-3">Mode</th>
-                <th className="px-3 py-3">Reference</th>
-                <th className="px-3 py-3">Remarks</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result?.transactions.map(transaction => (
-                <tr key={transaction._id} className="border-t border-slate-100 align-top">
-                  <td className="whitespace-nowrap px-3 py-3">{displayDate(transaction.dateKey)}</td>
-                  <td className="px-3 py-3">{entryTypeLabels[transaction.entryType]}</td>
-                  <td className="whitespace-nowrap px-3 py-3 font-semibold">{money(transaction.amountPaise / 100)}</td>
-                  <td className="px-3 py-3">{transaction.paymentMode}</td>
-                  <td className="px-3 py-3">{transaction.referenceNumber || "-"}</td>
-                  <td className="max-w-48 whitespace-normal px-3 py-3">{transaction.remarks || "-"}</td>
-                  <td className="px-3 py-3">
-                    {transaction.reversedAt
-                      ? <span className="rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700" title={transaction.reversalReason}>Reversed</span>
-                      : <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-700">Active</span>}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3">
-                    {transaction.reversedAt ? "-"
-                      : <div className="flex gap-2">
-                        <button type="button" onClick={() => editEntry(transaction)} className="font-semibold text-blue-700 hover:underline">Edit</button>
-                        <button type="button" disabled={reversingId === transaction._id} onClick={() => void reverseEntry(transaction)} className="font-semibold text-red-700 hover:underline disabled:opacity-60">
-                          {reversingId === transaction._id ? "Reversing..." : "Reverse"}
-                        </button>
-                      </div>}
-                  </td>
-                </tr>
-              ))}
-              {loading && <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">Loading Indian Oil history...</td></tr>}
-              {!loading && result?.transactions.length === 0 && <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-500">No entries match these filters.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-600">
-          <p>{result ? `${result.total} entr${result.total === 1 ? "y" : "ies"} · Page ${result.page} of ${result.pages}` : " "}</p>
-          <div className="flex gap-2">
-            <button type="button" disabled={page <= 1 || loading} onClick={() => { setLoading(true); setPage(current => Math.max(1, current - 1)); }} className="rounded-lg border px-3 py-2 disabled:opacity-50">Previous</button>
-            <button type="button" disabled={!result || page >= result.pages || loading} onClick={() => { setLoading(true); setPage(current => current + 1); }} className="rounded-lg border px-3 py-2 disabled:opacity-50">Next</button>
+          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
+            {loading ? (
+              <p className="p-6 text-center text-sm text-slate-500">Loading entry history...</p>
+            ) : result?.transactions.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <tr>
+                      <th className="px-3 py-3">Date</th>
+                      <th className="px-3 py-3">Entry</th>
+                      <th className="px-3 py-3">Amount</th>
+                      <th className="px-3 py-3">Details</th>
+                      <th className="px-3 py-3">Status / actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.transactions.map(transaction => (
+                      <tr key={transaction._id} className="border-t border-slate-100 align-top">
+                        <td className="whitespace-nowrap px-3 py-3">{displayDate(transaction.dateKey)}</td>
+                        <td className="px-3 py-3">{entryTypeLabels[transaction.entryType]}</td>
+                        <td className="whitespace-nowrap px-3 py-3 font-semibold">{money(transaction.amountPaise / 100)}</td>
+                        <td className="px-3 py-3">
+                          <p>{transaction.paymentMode}</p>
+                          {transaction.referenceNumber && <p className="mt-1 text-xs text-slate-500">Ref: {transaction.referenceNumber}</p>}
+                          {transaction.remarks && <p className="mt-1 max-w-56 whitespace-normal text-xs text-slate-500">{transaction.remarks}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3">
+                          {transaction.reversedAt ? (
+                            <span className="rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700" title={transaction.reversalReason}>Reversed</span>
+                          ) : (
+                            <>
+                              <span className="rounded-full bg-green-50 px-2 py-1 text-xs font-semibold text-green-700">Active</span>
+                              <div className="mt-2 flex gap-3">
+                                <button type="button" onClick={() => editEntry(transaction)} className="font-semibold text-blue-700 hover:underline">Edit</button>
+                                <button type="button" disabled={reversingId === transaction._id} onClick={() => void reverseEntry(transaction)} className="font-semibold text-red-700 hover:underline disabled:opacity-60">
+                                  {reversingId === transaction._id ? "Reversing..." : "Reverse"}
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : result ? (
+              <p className="p-6 text-center text-sm text-slate-500">No entries match these filters.</p>
+            ) : (
+              <p className="p-6 text-center text-sm text-slate-500">Entry history is unavailable. Check the error message above.</p>
+            )}
           </div>
-        </div>
-      </section>
-      <p className="text-xs text-slate-500">
-        Supplier settlement records are separate from fuel invoices and expenses. Reconcile them against Indian Oil statements to avoid double-counting.
-      </p>
-    </section>
+          <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-600">
+            <p>{result ? `${result.total} entr${result.total === 1 ? "y" : "ies"} · Page ${result.page} of ${result.pages}` : " "}</p>
+            <div className="flex gap-2">
+              <button type="button" disabled={page <= 1 || loading} onClick={() => { setLoading(true); setPage(current => Math.max(1, current - 1)); }} className="rounded-lg border px-3 py-2 disabled:opacity-50">Previous</button>
+              <button type="button" disabled={!result || page >= result.pages || loading} onClick={() => { setLoading(true); setPage(current => current + 1); }} className="rounded-lg border px-3 py-2 disabled:opacity-50">Next</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </details>
   );
 }

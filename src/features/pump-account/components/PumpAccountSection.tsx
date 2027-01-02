@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { money } from "@/lib/format";
+import { ChevronDown, Wallet } from "lucide-react";
 
 type AccountEntry = {
   _id: string;
@@ -78,6 +79,9 @@ export default function PumpAccountSection() {
     return () => controller.abort();
   }, [refreshKey]);
 
+  const accountValue = (amountPaise?: number) =>
+    loading ? "Loading..." : error ? "Unavailable" : money((amountPaise ?? 0) / 100);
+
   async function saveOpeningBalance(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSavingOpening(true);
@@ -130,97 +134,130 @@ export default function PumpAccountSection() {
   }
 
   return (
-    <section id="pump-account" className="mt-8 scroll-mt-24 space-y-5">
-      <div>
-        <h2 className="text-xl font-bold text-slate-800">Petrol Pump Account Balance</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Set the starting balance, then record money added. This balance is separate from counter cash, bank deposits, fuel sales, and Indian Oil payments.
-        </p>
-      </div>
+    <details id="pump-account" name="cashbook-sections" className="app-card group mt-3 overflow-hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Wallet className="h-5 w-5" /></span>
+          <span className="min-w-0">
+            <span className="block font-bold text-slate-800">Petrol Pump Account Balance</span>
+            <span className="block text-xs text-slate-500">Starting balance and money-in records</span>
+          </span>
+        </span>
+        <span className="flex max-w-[42vw] shrink-0 items-center gap-2">
+          <span className="truncate text-right text-xs text-slate-500">
+            {loading
+              ? "Loading..."
+              : error
+                ? "Balance unavailable"
+                : snapshot?.openingBalance
+                  ? `Balance ${money((snapshot.currentBalancePaise ?? 0) / 100)}`
+                  : "Opening balance not set"}
+          </span>
+          <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
 
-      {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
+      <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {message && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <BalanceCard
-          label="Opening balance"
-          value={loading ? "Loading..." : snapshot?.openingBalance ? money(snapshot.openingBalance.amountPaise / 100) : "Not set"}
-        />
-        <BalanceCard
-          label="Money added"
-          value={loading ? "Loading..." : money((snapshot?.totalMoneyInPaise ?? 0) / 100)}
-        />
-        <BalanceCard
-          label="Current pump account balance"
-          value={loading ? "Loading..." : money((snapshot?.currentBalancePaise ?? 0) / 100)}
-          emphasized
-        />
-      </div>
-
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <form onSubmit={event => void saveOpeningBalance(event)} className="app-card space-y-4 p-5">
-          <div>
-            <h3 className="font-bold text-slate-800">{snapshot?.openingBalance ? "Update opening balance" : "Set opening balance"}</h3>
-            <p className="mt-1 text-xs text-slate-500">Enter the money already in the pump account on its starting date. Changes are audited.</p>
-          </div>
-          <label className="field-label">Opening date
-            <input type="date" required value={openingDate} onChange={event => setOpeningDate(event.target.value)} className="field-control" />
-          </label>
-          <label className="field-label">Starting amount (₹)
-            <input type="number" min="0" step="0.01" required value={openingAmount} onChange={event => setOpeningAmount(event.target.value)} placeholder="0.00" className="field-control" />
-          </label>
-          <label className="field-label">Note (required)
-            <input required maxLength={500} value={openingNote} onChange={event => setOpeningNote(event.target.value)} placeholder="Reason or opening balance reference" className="field-control" />
-          </label>
-          <button disabled={savingOpening || loading} className="primary-button disabled:opacity-60">
-            {savingOpening ? "Saving..." : snapshot?.openingBalance ? "Save opening balance" : "Set opening balance"}
-          </button>
-        </form>
-
-        <form onSubmit={event => void saveMoneyIn(event)} className="app-card space-y-4 p-5">
-          <div>
-            <h3 className="font-bold text-slate-800">Add money to pump account</h3>
-            <p className="mt-1 text-xs text-slate-500">Record each new amount added. This increases the pump account balance only.</p>
-          </div>
-          <label className="field-label">Date received
-            <input type="date" required value={moneyInDate} onChange={event => setMoneyInDate(event.target.value)} className="field-control" />
-          </label>
-          <label className="field-label">Amount added (₹)
-            <input type="number" min="0.01" step="0.01" required value={moneyInAmount} onChange={event => setMoneyInAmount(event.target.value)} placeholder="0.00" className="field-control" />
-          </label>
-          <label className="field-label">Note (required)
-            <input required maxLength={500} value={moneyInNote} onChange={event => setMoneyInNote(event.target.value)} placeholder="Where the money came from" className="field-control" />
-          </label>
-          {!snapshot?.openingBalance && !loading && (
-            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Set the opening balance before recording money added.</p>
-          )}
-          <button disabled={savingMoneyIn || loading || !snapshot?.openingBalance} className="primary-button disabled:opacity-60">
-            {savingMoneyIn ? "Saving..." : "Save money-in record"}
-          </button>
-        </form>
-      </div>
-
-      <section className="app-card overflow-hidden">
-        <h3 className="border-b p-4 font-bold text-slate-800">Recent money-in records</h3>
-        <div className="table-shell !rounded-none !border-0">
-          <table>
-            <thead><tr><th>Date</th><th>Details</th><th>Amount added</th></tr></thead>
-            <tbody>
-              {snapshot?.moneyInEntries.map(entry => (
-                <tr key={entry._id}>
-                  <td>{entry.dateKey}</td>
-                  <td>{entry.note}</td>
-                  <td className="font-semibold text-green-700">+{money(entry.amountPaise / 100)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!loading && snapshot?.moneyInEntries.length === 0 && (
-            <p className="p-4 text-sm text-slate-500">No money-in records yet.</p>
-          )}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <BalanceCard
+            label="Opening balance"
+            value={loading ? "Loading..." : error ? "Unavailable" : snapshot?.openingBalance ? money(snapshot.openingBalance.amountPaise / 100) : "Not set"}
+          />
+          <BalanceCard
+            label="Money added"
+            value={accountValue(snapshot?.totalMoneyInPaise)}
+          />
+          <BalanceCard
+            label="Current pump account balance"
+            value={accountValue(snapshot?.currentBalancePaise)}
+            emphasized
+          />
         </div>
-        <p className="border-t p-3 text-xs text-slate-500">Current balance includes the opening balance and all money-in records.</p>
-      </section>
-    </section>
+
+        <div className="grid items-stretch gap-3 sm:grid-cols-2">
+          <form onSubmit={event => void saveOpeningBalance(event)} className="app-card space-y-3 p-4">
+            <div>
+              <h3 className="font-bold text-slate-800">{snapshot?.openingBalance ? "Update opening balance" : "Set opening balance"}</h3>
+              <p className="mt-1 text-xs text-slate-500">Starting money on the selected date. Changes are audited.</p>
+            </div>
+            <label className="field-label">Opening date
+              <input type="date" required value={openingDate} onChange={event => setOpeningDate(event.target.value)} className="field-control" />
+            </label>
+            <label className="field-label">Starting amount (₹)
+              <input type="number" min="0" step="0.01" required value={openingAmount} onChange={event => setOpeningAmount(event.target.value)} placeholder="0.00" className="field-control" />
+            </label>
+            <label className="field-label">Note (required)
+              <input required maxLength={500} value={openingNote} onChange={event => setOpeningNote(event.target.value)} placeholder="Reason or opening balance reference" className="field-control" />
+            </label>
+            <button disabled={savingOpening || loading} className="primary-button disabled:opacity-60">
+              {savingOpening ? "Saving..." : snapshot?.openingBalance ? "Save opening balance" : "Set opening balance"}
+            </button>
+          </form>
+
+          <form onSubmit={event => void saveMoneyIn(event)} className="app-card space-y-3 p-4">
+            <div>
+              <h3 className="font-bold text-slate-800">Add money to pump account</h3>
+              <p className="mt-1 text-xs text-slate-500">This increases the pump account balance only.</p>
+            </div>
+            <label className="field-label">Date received
+              <input type="date" required value={moneyInDate} onChange={event => setMoneyInDate(event.target.value)} className="field-control" />
+            </label>
+            <label className="field-label">Amount added (₹)
+              <input type="number" min="0.01" step="0.01" required value={moneyInAmount} onChange={event => setMoneyInAmount(event.target.value)} placeholder="0.00" className="field-control" />
+            </label>
+            <label className="field-label">Note (required)
+              <input required maxLength={500} value={moneyInNote} onChange={event => setMoneyInNote(event.target.value)} placeholder="Where the money came from" className="field-control" />
+            </label>
+            {!snapshot?.openingBalance && !loading && (
+              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Set the opening balance first to enable money-in records.</p>
+            )}
+            <button disabled={savingMoneyIn || loading || !snapshot?.openingBalance} className="primary-button disabled:opacity-60">
+              {savingMoneyIn ? "Saving..." : "Save money-in record"}
+            </button>
+          </form>
+        </div>
+
+        <details className="app-card group/history overflow-hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block font-bold text-slate-800">Money-in history</span>
+              <span className="mt-0.5 block text-xs text-slate-500">
+                {loading
+                  ? "Loading records..."
+                  : error
+                    ? "History unavailable"
+                    : `${snapshot?.moneyInEntries.length ?? 0} recent records · included in current balance`}
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open/history:rotate-180" />
+          </summary>
+          <div className="border-t border-slate-100">
+            {loading ? (
+              <p className="p-4 text-sm text-slate-500">Loading money-in history...</p>
+            ) : snapshot?.moneyInEntries.length ? (
+              <div className="table-shell max-h-72 overflow-y-auto !rounded-none !border-0">
+                <table>
+                  <thead className="sticky top-0 z-10"><tr><th>Date</th><th>Details</th><th>Amount added</th></tr></thead>
+                  <tbody>
+                    {snapshot.moneyInEntries.map(entry => (
+                      <tr key={entry._id}>
+                        <td>{entry.dateKey}</td>
+                        <td>{entry.note}</td>
+                        <td className="font-semibold text-green-700">+{money(entry.amountPaise / 100)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="p-4 text-sm text-slate-500">No money-in records yet.</p>
+            )}
+          </div>
+        </details>
+      </div>
+    </details>
   );
 }
