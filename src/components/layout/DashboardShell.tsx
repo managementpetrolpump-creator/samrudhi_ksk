@@ -47,21 +47,21 @@ export default function DashboardShell({ role, name, children }: { role: "owner"
   const today = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date());
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb]">
+    <div className="min-h-screen bg-[var(--page)]">
       {mobileOpen && <button aria-label="Close menu" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-slate-950/30 md:hidden" />}
-      <aside id="dashboard-sidebar" className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden text-white transition-all duration-200 ${role === "supervisor" ? "bg-[linear-gradient(180deg,#052f6f_0%,#052965_48%,#031d47_100%)] shadow-[inset_-1px_0_0_rgba(255,255,255,.06),8px_0_24px_rgba(3,29,71,.14)]" : "bg-[#07552f]"} ${collapsed ? "md:w-[78px]" : role === "supervisor" ? "md:w-[180px]" : "md:w-[238px]"} ${mobileOpen ? "w-[238px]" : "w-[238px] max-md:-translate-x-full"}`}>
-        {role === "supervisor" && <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[linear-gradient(115deg,rgba(255,255,255,.09),transparent_38%,rgba(255,255,255,.025)_58%,transparent)]" />}
+      <aside id="dashboard-sidebar" className={`fixed inset-y-0 left-0 z-50 flex flex-col overflow-hidden bg-[linear-gradient(180deg,#003b71_0%,#002d55_52%,#001a33_100%)] text-white shadow-[8px_0_24px_rgba(3,29,71,.14)] transition-all duration-200 ${collapsed ? "md:w-[78px]" : role === "supervisor" ? "md:w-[180px]" : "md:w-[238px]"} ${mobileOpen ? "w-[238px]" : "w-[238px] max-md:-translate-x-full"}`}>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[linear-gradient(115deg,rgba(255,255,255,.09),transparent_38%,rgba(255,255,255,.025)_58%,transparent)]" />
         <div className={`flex h-[76px] items-center border-b border-white/10 ${collapsed ? "justify-center px-3" : "px-5"}`}>
           <Link href={`/${role}/dashboard`} className="flex items-center gap-3">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center ${role === "supervisor" ? "text-[#f5a400]" : "rounded-xl bg-white text-[#006b3c]"}`}><Fuel className="h-10 w-10" /></span>
-            {!collapsed && <span><strong className={`block leading-tight ${role === "supervisor" ? "text-[14px] text-white" : "text-[17px]"}`}>Samrudhi KSK</strong><small className={`block text-[10px] ${role === "supervisor" ? "font-bold text-[#ffd22e]" : "text-white/70"}`}>Petrol Pump</small></span>}
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f36f21] text-white"><Fuel className="h-7 w-7" /></span>
+            {!collapsed && <span><strong className={`block leading-tight ${role === "supervisor" ? "text-[14px]" : "text-[17px]"}`}>Samrudhi KSK</strong><small className="block text-[10px] font-semibold text-white/75">Petrol Pump</small></span>}
           </Link>
           <button aria-label="Close menu" onClick={() => setMobileOpen(false)} className="ml-auto md:hidden"><X className="h-5 w-5" /></button>
         </div>
         <nav className="sidebar-scroll flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {links.map(([label, href, Icon]) => {
             const active = pathname === href || (href === "/supervisor/cashbook" && (pathname === "/supervisor/cashbook"));
-            return <Link key={`${href}-${label}`} href={href} title={collapsed ? label : undefined} className={`flex items-center rounded-md py-2.5 text-[12px] font-medium transition ${collapsed ? "justify-center px-2" : "gap-3 px-3"} ${active ? role === "supervisor" ? "bg-[#287bd5] text-white shadow-sm" : "bg-white text-[#07552f] shadow-sm" : "text-white/90 hover:bg-white/10 hover:text-white"}`}>
+            return <Link key={`${href}-${label}`} href={href} title={collapsed ? label : undefined} className={`flex items-center rounded-md border-l-[3px] py-2.5 text-[12px] font-medium transition ${collapsed ? "justify-center px-2" : "gap-3 px-3"} ${active ? "border-[#f36f21] bg-white text-[#003b71] shadow-sm" : "border-transparent text-white/90 hover:bg-white/10 hover:text-white"}`}>
               <Icon className="h-[18px] w-[18px] shrink-0" /><span className={collapsed ? "md:hidden" : ""}>{label}</span>
             </Link>;
           })}
@@ -81,10 +81,10 @@ export default function DashboardShell({ role, name, children }: { role: "owner"
       </aside>
 
       <div className={`min-w-0 transition-all ${collapsed ? "md:pl-[78px]" : role === "supervisor" ? "md:pl-[180px]" : "md:pl-[238px]"}`}>
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#edf1ef] bg-white px-4 md:px-7">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#e4eaf1] bg-white px-4 md:px-7">
           <div className="flex items-center gap-3">
             <button aria-label="Open menu" aria-controls="dashboard-sidebar" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)} className="grid h-10 w-10 place-items-center rounded-lg border md:hidden"><Menu className="h-5 w-5" /></button>
-            <div className="hidden sm:block"><p className={`text-[15px] font-bold ${role === "supervisor" ? "text-[#152d62]" : "text-[#0c4f32]"}`}>Samrudhi KSK</p><p className={`text-xs ${role === "supervisor" ? "italic text-[#3d63a1]" : "text-slate-400"}`}>Petrol Pump Management</p></div>
+            <div className="hidden sm:block"><p className="text-[15px] font-bold text-[#003b71]">Samrudhi KSK</p><p className={`text-xs ${role === "supervisor" ? "italic text-[#597795]" : "text-slate-400"}`}>Petrol Pump Management</p></div>
           </div>
           <div className="flex items-center gap-3">
             <label className="hidden items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 lg:flex">
@@ -92,7 +92,7 @@ export default function DashboardShell({ role, name, children }: { role: "owner"
               <span>{today}</span>
             </label>
             <div className="h-9 w-px bg-slate-200" />
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-[#e8f4ed] text-[#006b3c]"><Users className="h-5 w-5" /></div>
+            <div className="grid h-9 w-9 place-items-center rounded-full bg-[#fff2e8] text-[#003b71]"><Users className="h-5 w-5" /></div>
             <div className="hidden text-right sm:block"><p className="text-sm font-bold text-slate-800">{name}</p><p className="text-xs capitalize text-slate-400">{role}</p></div>
           </div>
         </header>

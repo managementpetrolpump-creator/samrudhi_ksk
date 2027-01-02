@@ -18,7 +18,7 @@ export default async function IndianOilDashboardSummary({ href }: { href: string
     <section className="mt-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-bold text-slate-800">Indian Oil Account Summary</h2>
-        <Link href={href} className="text-xs font-bold text-[#006b3c] hover:underline">Open fuel sales &amp; Indian Oil</Link>
+        <Link href={href} className="text-xs font-bold text-[#003b71] hover:text-[#f36f21] hover:underline">Open fuel sales &amp; Indian Oil</Link>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {cards.map(card => (

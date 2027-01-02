@@ -276,9 +276,9 @@ export async function GET(request: NextRequest) {
     `<li>${escapeHtml(issue.dateKey)} · ${escapeHtml(issue.fuelType)}: ${escapeHtml(issue.message)}${issue.litres === undefined ? "" : ` (${issue.litres.toFixed(3)} L)`}</li>`,
   ).join("");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Samrudhi KSK Report</title><style>
-    body{font-family:Arial,sans-serif;color:#17212b;padding:24px}h1{color:#07552f;margin-bottom:4px}.range{color:#64748b;margin:0 0 20px}
-    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}.card{border:1px solid #dbe5df;border-radius:8px;padding:12px}.card p{margin:0;color:#64748b;font-size:12px}.card strong{display:block;margin-top:6px}.note{background:#f1f5f9;padding:12px;border-radius:8px;font-size:12px;line-height:1.5}.issues{color:#92400e}
-    table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #dbe5df;padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eef6f1}
+    body{font-family:Arial,sans-serif;color:#17212b;padding:24px}h1{color:#003b71;margin-bottom:4px}.range{color:#64748b;margin:0 0 20px}
+    .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}.card{border:1px solid #dce6ef;border-radius:8px;padding:12px}.card p{margin:0;color:#64748b;font-size:12px}.card strong{display:block;margin-top:6px}.note{background:#f1f5f9;padding:12px;border-radius:8px;font-size:12px;line-height:1.5}.issues{color:#92400e}
+    table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #dce6ef;padding:8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eaf2f8}
   </style></head><body><h1>Samrudhi KSK</h1><p class="range">Report: ${escapeHtml(from || "Start")} to ${escapeHtml(to || "End")}</p>
     <h2>Profit and Loss</h2><p class="note">${escapeHtml(profitLoss.message)} Net result uses fuel sales + Indian Oil commissions − cost of fuel sold − inventory losses − operating expenses − salary paid. Fuel invoice purchases enter inventory; supplier payments, deposits, and pump-account funding are not counted twice.</p>
     <table><thead><tr><th>Metric</th><th>Amount / status</th></tr></thead><tbody>${profitLossSummaryRows}</tbody></table>

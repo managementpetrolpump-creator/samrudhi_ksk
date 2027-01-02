@@ -6,9 +6,9 @@ export default function DashboardBanner({ role, name }: { role: "owner" | "super
   const title = role === "supervisor" ? "Welcome Back, Supervisor!" : `${greeting}!`;
 
   return (
-    <section className={`relative mb-5 overflow-hidden rounded-xl bg-[#123c56] text-white shadow-[0_8px_24px_rgba(31,55,75,.12)] ${role === "supervisor" ? "min-h-[118px]" : "min-h-[190px]"}`}>
+    <section className={`relative mb-5 overflow-hidden rounded-xl border-b-4 border-[#f36f21] bg-[#003b71] text-white shadow-[0_8px_24px_rgba(0,59,113,.16)] ${role === "supervisor" ? "min-h-[118px]" : "min-h-[190px]"}`}>
       <div className="absolute inset-0 bg-[url('/images/petrol-pump.jpg')] bg-cover bg-center opacity-90" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#063f67]/95 via-[#0b5578]/55 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#002d55]/95 via-[#175e9a]/55 to-transparent" />
       <div className={`relative flex items-center justify-between px-4 py-5 sm:px-7 md:px-10 ${role === "supervisor" ? "min-h-[118px]" : "min-h-[190px]"}`}>
         <div className="min-w-0">
           <p className="break-words text-xs font-semibold text-white/75 sm:text-sm">{role === "owner" ? "Owner dashboard" : "Supervisor dashboard"} · {name}</p>

@@ -57,7 +57,7 @@ function SummaryCard({ icon, label, value, tone }: { icon: React.ReactNode; labe
   const styles = {
     orange: "bg-orange-50 text-orange-600",
     red: "bg-red-50 text-red-600",
-    green: "bg-green-50 text-green-600",
+    green: "bg-[#eaf2f8] text-[#003b71]",
     blue: "bg-blue-50 text-blue-600",
   };
   return (
@@ -436,7 +436,7 @@ export default function ExpenseLedger() {
           ["outstanding", "Party Outstanding"],
           ["payments", "Party Payments"],
         ] as const).map(([key, label]) => (
-          <button key={key} type="button" onClick={() => { setTab(key); setMessage(""); setError(""); }} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === key ? "bg-[#073878] text-white" : "text-slate-600 hover:bg-slate-100"}`}>
+          <button key={key} type="button" onClick={() => { setTab(key); setMessage(""); setError(""); }} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === key ? "bg-[#003b71] text-white ring-1 ring-[#f36f21]/50" : "text-slate-600 hover:bg-slate-100"}`}>
             {label}
             {key === "outstanding" && openParties.length > 0 && <span className="ml-2 rounded-full bg-red-500 px-2 py-0.5 text-[10px] text-white">{openParties.length}</span>}
           </button>
@@ -544,7 +544,7 @@ export default function ExpenseLedger() {
                           const party = parties.find(item => item.name === expense.partyName);
                           if (party) setLinkedPartyId(party._id);
                           setTab("outstanding");
-                        }} className="text-xs font-bold text-[#073878]">View balance</button>}
+                        }} className="text-xs font-bold text-[#003b71] hover:text-[#f36f21]">View balance</button>}
                         {expense.partyName && expense.outstandingPaise > 0 && <button type="button" onClick={() => {
                           const party = parties.find(item => item.name === expense.partyName);
                           if (party) setPartyId(party._id);
@@ -573,8 +573,8 @@ export default function ExpenseLedger() {
                 <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
                   <button type="button" onClick={() => { setCategory("party_credit_purchase"); setShowAddCredit(value => !value); setPartyName(""); setAmount(""); setDescription(""); }} className="primary-button whitespace-nowrap">Add Credit</button>
                   <div className="flex rounded-lg border border-slate-200 p-1">
-                    <button type="button" aria-label="Table view" onClick={() => { setPartyView("table"); setPartyPage(1); }} className={`rounded-md p-2 ${partyView === "table" ? "bg-[#073878] text-white" : "text-slate-500"}`}><List className="h-4 w-4" /></button>
-                    <button type="button" aria-label="Card view" onClick={() => { setPartyView("cards"); setPartyPage(1); }} className={`rounded-md p-2 ${partyView === "cards" ? "bg-[#073878] text-white" : "text-slate-500"}`}><LayoutGrid className="h-4 w-4" /></button>
+                    <button type="button" aria-label="Table view" onClick={() => { setPartyView("table"); setPartyPage(1); }} className={`rounded-md p-2 ${partyView === "table" ? "bg-[#003b71] text-white" : "text-slate-500"}`}><List className="h-4 w-4" /></button>
+                    <button type="button" aria-label="Card view" onClick={() => { setPartyView("cards"); setPartyPage(1); }} className={`rounded-md p-2 ${partyView === "cards" ? "bg-[#003b71] text-white" : "text-slate-500"}`}><LayoutGrid className="h-4 w-4" /></button>
                   </div>
                 </div>
               </div>
@@ -625,7 +625,7 @@ export default function ExpenseLedger() {
               </div>
             </section>
             <form onSubmit={createParty} className="app-card h-fit self-start p-4">
-              <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><Users className="h-4 w-4 text-[#073878]" />Add a party</p>
+              <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><Users className="h-4 w-4 text-[#003b71]" />Add a party</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <input required value={newPartyName} onChange={event => setNewPartyName(event.target.value)} className="field-control mt-0" placeholder="Party name" />
                 <input value={newPartyContact} onChange={event => setNewPartyContact(event.target.value)} className="field-control mt-0" placeholder="Contact number" />
@@ -634,7 +634,7 @@ export default function ExpenseLedger() {
               </div>
             </form>
           </div>
-          <section className="app-card mb-5 flex flex-col items-start gap-4 overflow-hidden bg-[linear-gradient(135deg,#073878,#0b57a8)] p-5 text-white sm:flex-row sm:items-center sm:justify-between">
+          <section className="app-card mb-5 flex flex-col items-start gap-4 overflow-hidden border-b-4 border-b-[#f36f21] bg-[linear-gradient(135deg,#003b71,#175e9a)] p-5 text-white sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4"><span className="grid h-12 w-12 place-items-center rounded-xl bg-white/10"><CreditCard className="h-6 w-6" /></span><div><p className="text-sm text-white/75">Total Outstanding</p><p className="mt-1 text-3xl font-black">{money(totalOutstanding / 100)}</p></div></div>
             <div className="rounded-lg bg-white/10 px-4 py-2 text-right"><p className="text-[10px] uppercase tracking-wide text-white/60">Active Parties</p><p className="mt-1 text-lg font-black">{openParties.length}</p></div>
           </section>
@@ -650,7 +650,7 @@ export default function ExpenseLedger() {
                   <tbody>
                     {paginatedParties.map(party => (
                       <tr key={party._id} className={linkedPartyId === party._id ? "bg-blue-50/60" : ""}>
-                        <td><button type="button" onClick={() => setDetailsPartyId(party._id)} className="font-bold text-[#073878] hover:underline">{party.name}</button></td>
+                        <td><button type="button" onClick={() => setDetailsPartyId(party._id)} className="font-bold text-[#003b71] hover:text-[#f36f21] hover:underline">{party.name}</button></td>
                         <td className="font-bold">{money(totalCreditPaise(party) / 100)}</td>
                         <td className="font-bold text-green-700">{money(party.paidPaise / 100)}</td>
                         <td className={party.outstandingPaise > 0 ? "font-black text-red-600" : "text-slate-500"} title="Amount still payable">{money(party.outstandingPaise / 100)}</td>
@@ -668,9 +668,9 @@ export default function ExpenseLedger() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {paginatedParties.map(party => (
-                <section key={party._id} className={`app-card p-5 ${linkedPartyId === party._id ? "ring-2 ring-[#2f80ed]/20" : ""}`}>
+                <section key={party._id} className={`app-card p-5 ${linkedPartyId === party._id ? "ring-2 ring-[#f36f21]/25" : ""}`}>
                   <div className="flex items-start justify-between gap-3">
-                    <div><button type="button" onClick={() => setDetailsPartyId(party._id)} className="text-left text-lg font-black text-[#073878] hover:underline">{party.name}</button><p className="mt-1 text-xs text-slate-400">{party.contactNumber || "No contact"}</p></div>
+                    <div><button type="button" onClick={() => setDetailsPartyId(party._id)} className="text-left text-lg font-black text-[#003b71] hover:text-[#f36f21] hover:underline">{party.name}</button><p className="mt-1 text-xs text-slate-400">{party.contactNumber || "No contact"}</p></div>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${party.status === "open" ? party.paidPaise > 0 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700" : "bg-green-100 text-green-700"}`}>{party.status === "open" ? party.paidPaise > 0 ? "Partially paid" : "Payment due" : "Closed"}</span>
                   </div>
                   <p className="mt-5 text-xs font-bold text-slate-400">Balance due</p>
@@ -720,7 +720,7 @@ export default function ExpenseLedger() {
           <div className="min-w-0 space-y-5">
             {selectedParty && (
               <section className="app-card overflow-hidden">
-                <div className="bg-[linear-gradient(135deg,#073878,#0b57a8)] px-5 py-4 text-white">
+                <div className="border-b-4 border-b-[#f36f21] bg-[linear-gradient(135deg,#003b71,#175e9a)] px-5 py-4 text-white">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">Selected Party</p>
                   <p className="mt-1 text-lg font-black">{selectedParty.name}</p>
                 </div>
@@ -735,7 +735,7 @@ export default function ExpenseLedger() {
             <form onSubmit={savePayment} className="app-card p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-lg bg-green-50 text-green-700"><Banknote className="h-5 w-5" /></span><h2 className="font-bold text-slate-800">Update Payment</h2></div>
-                <button type="button" onClick={() => setTab("outstanding")} className="flex items-center gap-1 text-xs font-bold text-[#073878]"><ArrowLeft className="h-3 w-3" />Back</button>
+                <button type="button" onClick={() => setTab("outstanding")} className="flex items-center gap-1 text-xs font-bold text-[#003b71] hover:text-[#f36f21]"><ArrowLeft className="h-3 w-3" />Back</button>
               </div>
               <div className="mt-4 form-grid">
                 <label className="field-label">Party

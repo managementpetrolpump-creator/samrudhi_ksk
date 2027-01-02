@@ -51,7 +51,7 @@ export default async function SupervisorCashbook() {
       <details id="fuel-sales" name="cashbook-sections" open className="app-card group overflow-hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><Fuel className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fff2e8] text-[#f36f21]"><Fuel className="h-5 w-5" /></span>
             <span className="min-w-0">
               <span className="block font-bold text-slate-800">Fuel sales</span>
               <span className="block text-xs text-slate-500">All-time totals and the latest daily closes</span>
@@ -105,7 +105,7 @@ export default async function SupervisorCashbook() {
               <p className="mt-1 text-sm text-slate-500">Save a daily close to see sales and collections here.</p>
             </div>
           )}
-          <Link href="/supervisor/daily-entry" className="inline-block text-sm font-semibold text-[#006b3c] hover:underline">Open daily fuel entry</Link>
+          <Link href="/supervisor/daily-entry" className="inline-block text-sm font-semibold text-[#003b71] hover:text-[#f36f21] hover:underline">Open daily fuel entry</Link>
         </div>
       </details>
 

@@ -82,10 +82,10 @@ export default async function SupervisorDashboard() {
       <DashboardBanner role="supervisor" name={user.name} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard icon={<Fuel />} tone="blue" label="Total Petrol Sales" value={`${msLitres.toFixed(0)} L`} change="+4%" />
-        <MetricCard icon={<Fuel />} tone="green" label="Total Diesel Sales" value={`${hsdLitres.toFixed(0)} L`} change="+6%" />
-        <MetricCard icon={<ReceiptIndianRupee />} tone="orange" label="Total Revenue" value={money(revenue / 100)} change="+5%" />
-        <MetricCard icon={<WalletCards />} tone="purple" label="Counter Balance" value={money(closingCash / 100)} />
+        <MetricCard icon={<Fuel />} tone="orange" label="Total Petrol Sales" value={`${msLitres.toFixed(0)} L`} change="+4%" />
+        <MetricCard icon={<Fuel />} tone="blue" label="Total Diesel Sales" value={`${hsdLitres.toFixed(0)} L`} change="+6%" />
+        <MetricCard icon={<ReceiptIndianRupee />} tone="navy" label="Total Revenue" value={money(revenue / 100)} change="+5%" />
+        <MetricCard icon={<WalletCards />} tone="blue" label="Counter Balance" value={money(closingCash / 100)} />
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
@@ -109,9 +109,9 @@ export default async function SupervisorDashboard() {
             </span>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <DispenserCard title="Dispenser 1 - Petrol (MS)" tone="green" opening={d1MS?.opening} closing={d1MS?.closing} litres={d1MS?.litresSold || 0} sales={d1MS?.totalSalesPaise || 0} price={d1MS?.sellingPrice ?? msPrice} />
+            <DispenserCard title="Dispenser 1 - Petrol (MS)" tone="orange" opening={d1MS?.opening} closing={d1MS?.closing} litres={d1MS?.litresSold || 0} sales={d1MS?.totalSalesPaise || 0} price={d1MS?.sellingPrice ?? msPrice} />
             <DispenserCard title="Dispenser 1 - Diesel (HSD)" tone="blue" opening={d1HSD?.opening} closing={d1HSD?.closing} litres={d1HSD?.litresSold || 0} sales={d1HSD?.totalSalesPaise || 0} price={d1HSD?.sellingPrice ?? hsdPrice} />
-            <DispenserCard title="Dispenser 2 - Petrol (MS)" tone="green" opening={d2MS?.opening} closing={d2MS?.closing} litres={d2MS?.litresSold || 0} sales={d2MS?.totalSalesPaise || 0} price={d2MS?.sellingPrice ?? msPrice} />
+            <DispenserCard title="Dispenser 2 - Petrol (MS)" tone="orange" opening={d2MS?.opening} closing={d2MS?.closing} litres={d2MS?.litresSold || 0} sales={d2MS?.totalSalesPaise || 0} price={d2MS?.sellingPrice ?? msPrice} />
             <DispenserCard title="Dispenser 2 - Diesel (HSD)" tone="blue" opening={d2HSD?.opening} closing={d2HSD?.closing} litres={d2HSD?.litresSold || 0} sales={d2HSD?.totalSalesPaise || 0} price={d2HSD?.sellingPrice ?? hsdPrice} />
           </div>
         </section>
@@ -124,7 +124,7 @@ export default async function SupervisorDashboard() {
         </section>
 
         <section className="app-card p-4">
-          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Scale className="h-5 w-5 text-violet-600" /> Petrol Pump Account Balance</h2>
+          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Scale className="h-5 w-5 text-[#003b71]" /> Petrol Pump Account Balance</h2>
           <div className="mt-4 space-y-3 text-sm">
             <BalanceLine
               label="Opening balance"
@@ -132,10 +132,10 @@ export default async function SupervisorDashboard() {
             />
             <BalanceLine label="Money added" value={money(pumpAccountBalance.totalMoneyInPaise / 100)} />
           </div>
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-green-100 bg-green-50 px-3 py-2 text-sm font-bold text-green-700">
+          <div className="mt-4 flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-sm font-bold text-[#003b71]">
             <span>Current pump account balance</span><span>{money(pumpAccountBalance.currentBalancePaise / 100)}</span>
           </div>
-          <Link href="/supervisor/cashbook#pump-account" className="mt-3 inline-block text-sm font-semibold text-[#006b3c] hover:underline">
+          <Link href="/supervisor/cashbook#pump-account" className="mt-3 inline-block text-sm font-semibold text-[#003b71] hover:text-[#f36f21] hover:underline">
             View or update pump account
           </Link>
         </section>
@@ -145,14 +145,14 @@ export default async function SupervisorDashboard() {
         <section className="app-card p-4">
           <h2 className="flex items-center gap-2 font-bold text-slate-800"><Banknote className="h-5 w-5 text-amber-500" /> Collections Summary</h2>
           <div className="mt-4 grid grid-cols-3 gap-3">
-            <CollectionCard label="Cash" value={money(cashCollection / 100)} color="green" />
-            <CollectionCard label="UPI / Online" value={money(onlineCollection / 100)} color="orange" />
-            <CollectionCard label="Bank Deposits" value={money(todayDeposits / 100)} color="violet" />
+            <CollectionCard label="Cash" value={money(cashCollection / 100)} color="orange" />
+            <CollectionCard label="UPI / Online" value={money(onlineCollection / 100)} color="blue" />
+            <CollectionCard label="Bank Deposits" value={money(todayDeposits / 100)} color="navy" />
           </div>
         </section>
 
         <section className="app-card p-4">
-          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Banknote className="h-5 w-5 text-green-600" /> Bank Deposit</h2>
+          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Banknote className="h-5 w-5 text-[#003b71]" /> Bank Deposit</h2>
           <div className="mt-4 space-y-3">
             {deposits.length === 0
               ? <p className="rounded-lg bg-slate-50 py-8 text-center text-xs text-slate-400">No deposits today</p>
@@ -182,7 +182,7 @@ export default async function SupervisorDashboard() {
         <section className="app-card p-4">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-bold text-slate-800"><Clock3 className="h-5 w-5 text-slate-600" /> Recent Activities</h2>
-            <Link href="/supervisor/reports" className="rounded-full border px-3 py-1 text-[11px] font-bold text-slate-600 hover:border-green-600 hover:text-green-700">View All</Link>
+            <Link href="/supervisor/reports" className="rounded-full border px-3 py-1 text-[11px] font-bold text-slate-600 hover:border-[#f36f21] hover:text-[#003b71]">View All</Link>
           </div>
           <div className="mt-3 divide-y divide-slate-100">
             {auditLogs.length === 0
@@ -193,14 +193,14 @@ export default async function SupervisorDashboard() {
           </div>
         </section>
 
-        <section className="relative min-h-[210px] overflow-hidden rounded-2xl bg-[#083f67] text-white shadow-[0_8px_24px_rgba(31,55,75,.12)]">
+        <section className="relative min-h-[210px] overflow-hidden rounded-2xl border-b-4 border-[#f36f21] bg-[#003b71] text-white shadow-[0_8px_24px_rgba(0,59,113,.16)]">
           <div className="absolute inset-0 bg-[url('/images/petrol-pump.jpg')] bg-cover bg-center opacity-35" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#082f5d]/95 via-[#083f67]/80 to-[#082f5d]/50" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#002d55]/95 via-[#003b71]/80 to-[#002d55]/50" />
           <div className="relative flex h-full min-h-[210px] items-center gap-5 px-6">
             <div className="grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 border-white/20 bg-white/10"><Fuel className="h-11 w-11" /></div>
             <div>
               <p className="text-2xl font-bold">Samrudhi KSK Petrol Pump</p>
-              <p className="mt-2 text-sm font-semibold text-yellow-300">Smart Management for a Successful Business</p>
+              <p className="mt-2 text-sm font-semibold text-[#ffd0b2]">Smart Management for a Successful Business</p>
             </div>
           </div>
         </section>
@@ -213,31 +213,30 @@ function SmallMetric({ label, value }: { label: string; value: string }) {
   return <section className="app-card px-3 py-3"><p className="text-[11px] font-bold text-slate-400">{label}</p><p className="mt-1 text-base font-black text-slate-800">{value}</p></section>;
 }
 
-function MetricCard({ icon, tone, label, value, change }: { icon: React.ReactNode; tone: "blue" | "green" | "orange" | "purple"; label: string; value: string; change?: string }) {
+function MetricCard({ icon, tone, label, value, change }: { icon: React.ReactNode; tone: "navy" | "blue" | "orange"; label: string; value: string; change?: string }) {
   const tones = {
-    blue: "bg-blue-50 text-blue-600",
-    green: "bg-green-50 text-green-700",
-    orange: "bg-orange-100 text-orange-500",
-    purple: "bg-violet-100 text-violet-600",
+    navy: "bg-[#003b71] text-white",
+    blue: "bg-[#eaf2f8] text-[#003b71]",
+    orange: "bg-[#fff2e8] text-[#f36f21]",
   };
   return (
     <section className="flex min-h-[86px] items-center gap-3 rounded-xl border border-slate-100 bg-white px-3 py-3 shadow-[0_5px_18px_rgba(31,55,75,.07)]">
       <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg [&>svg]:h-6 [&>svg]:w-6 ${tones[tone]}`}>{icon}</span>
       <div className="min-w-0">
         <p className="text-xs font-bold text-slate-500">{label}</p>
-        <div className="mt-1 flex items-baseline gap-3"><p className="text-2xl font-black text-slate-800">{value}</p>{change && <span className="text-xs font-bold text-green-600">{change}</span>}</div>
+        <div className="mt-1 flex items-baseline gap-3"><p className="text-2xl font-black text-slate-800">{value}</p>{change && <span className="text-xs font-bold text-[#f36f21]">{change}</span>}</div>
       </div>
     </section>
   );
 }
 
-function DispenserCard({ title, tone, opening, closing, litres, sales, price }: { title: string; tone: "green" | "blue"; opening?: number; closing?: number; litres: number; sales: number; price: number }) {
-  const head = tone === "green" ? "bg-[#12a268]" : "bg-[#2f7fe6]";
+function DispenserCard({ title, tone, opening, closing, litres, sales, price }: { title: string; tone: "orange" | "blue"; opening?: number; closing?: number; litres: number; sales: number; price: number }) {
+  const head = tone === "orange" ? "bg-[#f36f21]" : "bg-[#003b71]";
   return (
     <div className="overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
       <p className={`px-3 py-2 text-center text-xs font-bold text-white ${head}`}>{title}</p>
       <div className="grid grid-cols-[68px_1fr] gap-3 p-3">
-        <div className={`grid place-items-center rounded-lg ${tone === "green" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}><Fuel className="h-10 w-10" /></div>
+        <div className={`grid place-items-center rounded-lg ${tone === "orange" ? "bg-[#fff2e8] text-[#f36f21]" : "bg-[#eaf2f8] text-[#003b71]"}`}><Fuel className="h-10 w-10" /></div>
         <div className="space-y-1 text-xs">
           <DetailLine label="Opening Reading" value={(opening || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
           <DetailLine label="Closing Reading" value={(closing || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })} />
@@ -258,14 +257,14 @@ function BalanceLine({ label, value }: { label: string; value: string }) {
   return <p className="flex justify-between border-b border-slate-50 pb-2"><span className="text-slate-500">{label}</span><b>{value}</b></p>;
 }
 
-function CollectionCard({ label, value, color }: { label: string; value: string; color: "green" | "orange" | "violet" }) {
-  const tones = { green: "text-green-600", orange: "text-orange-500", violet: "text-violet-600" };
+function CollectionCard({ label, value, color }: { label: string; value: string; color: "navy" | "blue" | "orange" }) {
+  const tones = { navy: "text-[#003b71]", blue: "text-[#175e9a]", orange: "text-[#f36f21]" };
   return <div className="rounded-lg bg-slate-50 p-3 text-center"><p className={`text-xs font-bold ${tones[color]}`}>{label}</p><p className="mt-2 text-lg font-black text-slate-800">{value}</p></div>;
 }
 
 function QuickAction({ href, label, icon }: { href: string; label: string; icon: React.ReactNode }) {
   return (
-    <Link href={href} className="grid min-h-[92px] place-items-center rounded-xl border border-slate-100 bg-slate-50 p-2 text-center text-xs font-bold text-slate-700 hover:border-green-600 hover:bg-green-50 [&>span>svg]:h-7 [&>span>svg]:w-7 [&>span>svg]:text-blue-600">
+    <Link href={href} className="grid min-h-[92px] place-items-center rounded-xl border border-slate-100 bg-slate-50 p-2 text-center text-xs font-bold text-slate-700 hover:border-[#f36f21] hover:bg-[#fff2e8] [&>span>svg]:h-7 [&>span>svg]:w-7 [&>span>svg]:text-[#003b71]">
       <span className="mb-1 grid place-items-center">{icon}</span>{label}
     </Link>
   );

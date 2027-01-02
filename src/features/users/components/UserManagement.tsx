@@ -131,7 +131,7 @@ export default function UserManagement() {
                   <td className="font-bold">{user.name}</td>
                   <td>{user.username}</td>
                   <td><span className={`rounded-full px-3 py-1 text-xs font-bold ${user.isActive ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600"}`}>{user.isActive ? "Active" : "Inactive"}</span></td>
-                  <td><button type="button" onClick={() => void changeStatus(user)} className={`text-xs font-bold ${user.isActive ? "text-red-700" : "text-green-700"}`}>{user.isActive ? "Deactivate" : "Activate"}</button></td>
+                  <td><button type="button" onClick={() => void changeStatus(user)} className={`text-xs font-bold ${user.isActive ? "text-red-700" : "text-[#f36f21]"}`}>{user.isActive ? "Deactivate" : "Activate"}</button></td>
                 </tr>
               ))}
             </tbody>

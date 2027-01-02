@@ -339,7 +339,7 @@ export default function FuelInventoryManager({
         </form>
 
         <section className="app-card overflow-hidden">
-          <div className="bg-[#062b70] px-5 py-4 text-white">
+          <div className="bg-[#003b71] px-5 py-4 text-white">
             <h3 className="font-bold">Tank Stock &amp; Dip Measurement</h3>
             <p className="mt-1 text-xs text-blue-100">Enter the dip in centimetres; litres update using the provided IOCL 20 KL chart.</p>
           </div>

@@ -31,9 +31,9 @@ function newIdempotencyKey() {
 
 function BalanceCard({ label, value, emphasized = false }: { label: string; value: string; emphasized?: boolean }) {
   return (
-    <div className={`rounded-xl border p-4 ${emphasized ? "border-green-200 bg-green-50" : "border-slate-200 bg-white"}`}>
+    <div className={`rounded-xl border p-4 ${emphasized ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white"}`}>
       <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className={`mt-2 text-xl font-bold ${emphasized ? "text-green-800" : "text-slate-800"}`}>{value}</p>
+      <p className={`mt-2 text-xl font-bold ${emphasized ? "text-[#003b71]" : "text-slate-800"}`}>{value}</p>
     </div>
   );
 }

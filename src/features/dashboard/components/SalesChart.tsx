@@ -16,8 +16,8 @@ export default function SalesChart({ data }: { data: SalesPoint[] }) {
     <div className="w-full">
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="flex gap-4 text-[11px] font-semibold text-slate-600">
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#0da56a]" /> Petrol (MS)</span>
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#2f80ed]" /> Diesel (HSD)</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#f36f21]" /> Petrol (MS)</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#003b71]" /> Diesel (HSD)</span>
         </div>
         <select value={period} onChange={event => setPeriod(event.target.value)} aria-label="Sales chart period" className="rounded-md border-0 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600">
           <option value="7">7 Days</option>
@@ -59,8 +59,8 @@ function BarSalesChart({ data }: { data: SalesPoint[] }) {
         const center = left + groupWidth * index + groupWidth / 2;
         const showLabel = data.length <= 7 || index === 0 || index === 7 || index === 14 || index === 21 || index === data.length - 1;
         return <g key={`${point.date}-${index}`}>
-          <rect x={center - barWidth - 2} y={y(point.MS)} width={barWidth} height={top + plotHeight - y(point.MS)} rx="3" fill="#0da56a" />
-          <rect x={center + 2} y={y(point.HSD)} width={barWidth} height={top + plotHeight - y(point.HSD)} rx="3" fill="#2f80ed" />
+          <rect x={center - barWidth - 2} y={y(point.MS)} width={barWidth} height={top + plotHeight - y(point.MS)} rx="3" fill="#f36f21" />
+          <rect x={center + 2} y={y(point.HSD)} width={barWidth} height={top + plotHeight - y(point.HSD)} rx="3" fill="#003b71" />
           {showLabel && <text x={center} y={height - 8} textAnchor="middle" fill="#87919b" fontSize="10">{point.date}</text>}
         </g>;
       })}

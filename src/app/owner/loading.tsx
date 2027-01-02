@@ -1,6 +1,6 @@
 export default function OwnerLoading() {
   return (
-    <div className="min-h-screen bg-[#f5f8fa] p-5 md:p-8">
+    <div className="min-h-screen bg-[var(--page)] p-5 md:p-8">
       <div className="mx-auto max-w-[1400px] animate-pulse">
         <div className="h-[190px] rounded-2xl bg-slate-200" />
         <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

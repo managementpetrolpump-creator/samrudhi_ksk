@@ -67,10 +67,10 @@ export default async function OwnerDashboard() {
   return <DashboardShell role="owner" name={user.name}>
     <DashboardBanner role="owner" name={user.name} />
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard tone="green" title="Today's Total Sales" value={money((record?.totalFuelSalesPaise ?? 0)/100)} note="Fuel sales" />
+      <StatCard tone="navy" title="Today's Total Sales" value={money((record?.totalFuelSalesPaise ?? 0)/100)} note="Fuel sales" />
       <StatCard tone="blue" title="MS (Petrol) Sold" value={`${record?.readings?.MS?.litresSold?.toFixed(0) ?? "0"} L`} note={money((record?.readings?.MS?.totalSalesPaise ?? 0)/100)} />
       <StatCard tone="orange" title="HSD (Diesel) Sold" value={`${record?.readings?.HSD?.litresSold?.toFixed(0) ?? "0"} L`} note={money((record?.readings?.HSD?.totalSalesPaise ?? 0)/100)} />
-      <StatCard tone="purple" title="Counter Balance" value={money(counterBalancePaise / 100)} note="Available cash" />
+      <StatCard tone="blue" title="Counter Balance" value={money(counterBalancePaise / 100)} note="Available cash" />
     </div>
     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
       {[["Today's Expenses", money(partyMetrics.todayExpensePaise / 100)],["Monthly Expenses", money(partyMetrics.monthlyExpensePaise / 100)],["Party Outstanding", money(partyMetrics.totalOutstandingPaise / 100)],["Available Advances", money(partyMetrics.totalAdvancePaise / 100)],["Payments Received", money(partyMetrics.paymentsPaise / 100)],["Pending Parties", String(partyMetrics.pending)],["Settled Parties", String(partyMetrics.settled)]].map(([label, value]) => <section key={label} className="app-card px-3 py-3"><p className="text-[11px] font-bold text-slate-400">{label}</p><p className="mt-1 text-base font-black text-slate-800">{value}</p></section>)}
@@ -81,10 +81,10 @@ export default async function OwnerDashboard() {
         <h2 className="font-bold text-slate-800">Fuel Meter Overview</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {[
-            { label: "Dispenser 1 · Petrol", color: "#2f80ed", reading: d1MS, price: d1MS?.sellingPrice ?? msPrice },
-            { label: "Dispenser 1 · Diesel", color: "#f59e0b", reading: d1HSD, price: d1HSD?.sellingPrice ?? hsdPrice },
-            { label: "Dispenser 2 · Petrol", color: "#2f80ed", reading: d2MS, price: d2MS?.sellingPrice ?? msPrice },
-            { label: "Dispenser 2 · Diesel", color: "#f59e0b", reading: d2HSD, price: d2HSD?.sellingPrice ?? hsdPrice },
+            { label: "Dispenser 1 · Petrol", color: "#f36f21", reading: d1MS, price: d1MS?.sellingPrice ?? msPrice },
+            { label: "Dispenser 1 · Diesel", color: "#003b71", reading: d1HSD, price: d1HSD?.sellingPrice ?? hsdPrice },
+            { label: "Dispenser 2 · Petrol", color: "#f36f21", reading: d2MS, price: d2MS?.sellingPrice ?? msPrice },
+            { label: "Dispenser 2 · Diesel", color: "#003b71", reading: d2HSD, price: d2HSD?.sellingPrice ?? hsdPrice },
           ].map(({ label, color, reading, price }) => (
             <div key={label} className="rounded-lg p-3" style={{background:`${color}12`,border:`1px solid ${color}30`}}>
               <p className="text-sm font-bold" style={{color}}>{label}</p>
@@ -97,10 +97,10 @@ export default async function OwnerDashboard() {
       <section className="app-card p-4">
         <h2 className="font-bold text-slate-800">Quick Actions</h2>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          <Link href="/owner/daily-records" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#006b3c]"><ClipboardPlus className="mb-2 h-7 w-7 text-[#006b3c]"/>Daily Records</Link>
-          <Link href="/owner/deposits" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#006b3c]"><Landmark className="mb-2 h-7 w-7 text-[#2f80ed]"/>Bank Deposit</Link>
-          <Link href="/owner/meter-readings" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#006b3c]"><Gauge className="mb-2 h-7 w-7 text-[#8b5cf6]"/>Closing Reading</Link>
-          <Link href="/owner/reports" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#006b3c]"><BarChart3 className="mb-2 h-7 w-7 text-[#22a06b]"/>Reports</Link>
+          <Link href="/owner/daily-records" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#f36f21]"><ClipboardPlus className="mb-2 h-7 w-7 text-[#003b71]"/>Daily Records</Link>
+          <Link href="/owner/deposits" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#f36f21]"><Landmark className="mb-2 h-7 w-7 text-[#003b71]"/>Bank Deposit</Link>
+          <Link href="/owner/meter-readings" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#f36f21]"><Gauge className="mb-2 h-7 w-7 text-[#f36f21]"/>Closing Reading</Link>
+          <Link href="/owner/reports" className="grid min-h-24 place-items-center rounded-xl border border-slate-100 bg-slate-50 p-3 text-center text-xs font-bold hover:border-[#f36f21]"><BarChart3 className="mb-2 h-7 w-7 text-[#f36f21]"/>Reports</Link>
         </div>
       </section>
     </div>
@@ -108,21 +108,21 @@ export default async function OwnerDashboard() {
       <section className="app-card p-5">
         <h2 className="font-bold text-slate-800">Today&apos;s Collection Summary</h2>
         <div className="mt-4 space-y-3">
-          <SummaryLine icon={<Banknote className="h-4 w-4"/>} label="Cash Collection" value={money((record?.cashCollectionPaise ?? 0)/100)} tone="green"/>
-          <SummaryLine icon={<WalletCards className="h-4 w-4"/>} label="Online Collection" value={money((record?.onlineCollectionPaise ?? 0)/100)} tone="purple"/>
+          <SummaryLine icon={<Banknote className="h-4 w-4"/>} label="Cash Collection" value={money((record?.cashCollectionPaise ?? 0)/100)} tone="orange"/>
+          <SummaryLine icon={<WalletCards className="h-4 w-4"/>} label="Online Collection" value={money((record?.onlineCollectionPaise ?? 0)/100)} tone="blue"/>
           <SummaryLine icon={<Landmark className="h-4 w-4"/>} label="Bank Deposits" value={money(deposits.filter(d=>d.source==="cash").reduce((sum,d)=>sum+d.amountPaise,0)/100)} tone="blue"/>
           <SummaryLine icon={<CircleDollarSign className="h-4 w-4"/>} label="Cash in Counter" value={money(counterBalancePaise / 100)} tone="orange"/>
         </div>
       </section>
       <section id="recent-activities" className="app-card p-5">
-        <div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-slate-800">Recent Activities</h2><Link href="/owner/daily-records" className="text-xs font-bold text-[#006b3c]">View All →</Link></div>
+        <div className="mb-3 flex items-center justify-between"><h2 className="font-bold text-slate-800">Recent Activities</h2><Link href="/owner/daily-records" className="text-xs font-bold text-[#003b71]">View All →</Link></div>
         <div className="divide-y">
           {records.slice(0,4).map(r=><div key={r.dateKey} className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-[#22a06b]"/><div><p className="text-xs font-bold">Daily entry completed</p><p className="text-[11px] text-slate-400">{r.dateKey}</p></div></div><b className="text-xs">{money(r.totalFuelSalesPaise/100)}</b></div>)}
-          {deposits.slice(0,2).map((d,index)=><div key={`${d.depositDate}-${index}`} className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-[#8b5cf6]"/><div><p className="text-xs font-bold">Bank deposit recorded</p><p className="text-[11px] text-slate-400">{new Date(d.depositDate).toLocaleDateString("en-IN")}</p></div></div><b className="text-xs">{money(d.amountPaise/100)}</b></div>)}
+          {deposits.slice(0,2).map((d,index)=><div key={`${d.depositDate}-${index}`} className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><span className="h-2 w-2 rounded-full bg-[#003b71]"/><div><p className="text-xs font-bold">Bank deposit recorded</p><p className="text-[11px] text-slate-400">{new Date(d.depositDate).toLocaleDateString("en-IN")}</p></div></div><b className="text-xs">{money(d.amountPaise/100)}</b></div>)}
           {records.length===0&&deposits.length===0&&<p className="py-8 text-center text-sm text-slate-400">No recent activities</p>}
         </div>
       </section>
-      <section className="relative min-h-[210px] overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#59b8ce,#1c7fa2)] p-5 text-white shadow-sm">
+      <section className="relative min-h-[210px] overflow-hidden rounded-2xl border-b-4 border-[#f36f21] bg-[linear-gradient(135deg,#003b71,#175e9a)] p-5 text-white shadow-sm">
         <div className="absolute inset-0 bg-[url('/images/petrol-pump.jpg')] bg-cover bg-right-bottom opacity-20" />
         <div className="relative"><p className="text-lg font-bold">Fuel Forward</p><p className="text-sm text-white/80">Manage smarter</p><div className="mt-10"><Droplets className="h-10 w-10"/><p className="mt-3 text-xl font-bold">Samrudhi KSK</p></div></div>
       </section>
@@ -130,12 +130,10 @@ export default async function OwnerDashboard() {
   </DashboardShell>;
 }
 
-function SummaryLine({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: "green"|"purple"|"blue"|"orange" }) {
+function SummaryLine({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: "blue"|"orange" }) {
   const tones = {
-    green: "bg-green-100 text-green-700",
-    purple: "bg-purple-100 text-purple-700",
-    blue: "bg-blue-100 text-blue-700",
-    orange: "bg-orange-100 text-orange-700",
+    blue: "bg-[#eaf2f8] text-[#003b71]",
+    orange: "bg-[#fff2e8] text-[#c54f11]",
   };
   return <div className="flex items-center justify-between"><div className="flex items-center gap-3"><span className={`grid h-9 w-9 place-items-center rounded-lg ${tones[tone]}`}>{icon}</span><span className="text-sm text-slate-600">{label}</span></div><b className="text-sm">{value}</b></div>;
 }

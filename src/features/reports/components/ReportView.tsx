@@ -187,8 +187,8 @@ export default function ReportView() {
         {[["Daily records", String(data.count)], ["Fuel sales", rupees(data.totalFuelSales)], ["Cash collection", rupees(data.cashCollection)], ["Online collection", rupees(data.onlineCollection)], ["Cash deposits", rupees(data.cashDeposits)], ["Online deposits", rupees(data.onlineDeposits)], ["Salary paid", rupees(data.salaryPaid)], ["Cash salary", rupees(data.salaryCashPaid)], ["Online salary", rupees(data.salaryOnlinePaid)],         ["Daily expense entries", rupees(data.dailyExpenses || 0)], ["Party balance due", rupees(data.partyOutstanding || 0)], ["Party payments", rupees(data.partyPayments || 0)], ["Available party advances", rupees(data.partyAdvances || 0)], ["Parties with balance due", String(data.pendingPartyPayments || 0)], ["Paid / closed parties", String(data.settledTransactions || 0)]].map(([label, value]) => <div key={label} className="rounded-lg bg-slate-50 p-4"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-xl font-bold">{value}</p></div>)}
       </div>
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" onClick={downloadExcel} className="rounded-lg bg-[#07864a] px-4 py-2 text-sm font-bold text-white">Download Excel</button>
-        <button type="button" onClick={downloadPdf} className="rounded-lg border border-[#07864a] px-4 py-2 text-sm font-bold text-[#07552f]">Download PDF</button>
+        <button type="button" onClick={downloadExcel} className="rounded-lg bg-[#f36f21] px-4 py-2 text-sm font-bold text-white hover:bg-[#d95d19]">Download Excel</button>
+        <button type="button" onClick={downloadPdf} className="rounded-lg border border-[#003b71] px-4 py-2 text-sm font-bold text-[#003b71] hover:bg-[#eaf2f8]">Download PDF</button>
       </div>
       <div className="table-shell mt-5 overflow-x-auto">
         <table><thead><tr><th>Date</th><th>MS litres</th><th>HSD litres</th><th>Fuel sales</th><th>Cash</th><th>Online</th><th>Counter closing</th><th>Bank deposit</th><th>Counter after deposit</th><th>Salary paid</th><th>Cash salary</th><th>Online salary</th><th>Counter after salary</th></tr></thead><tbody>

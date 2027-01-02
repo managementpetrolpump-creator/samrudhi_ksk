@@ -9,7 +9,7 @@ export default async function SupervisorProfilePage() {
       <h1 className="text-2xl font-bold">My Profile</h1>
       <p className="mt-1 text-sm text-slate-500">Your supervisor account details.</p>
       <section className="app-card mt-6 max-w-xl p-6">
-        <span className="grid h-16 w-16 place-items-center rounded-full bg-[#e8f1ff] text-[#073875]"><UserCircle className="h-9 w-9" /></span>
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-[#fff2e8] text-[#003b71]"><UserCircle className="h-9 w-9" /></span>
         <dl className="mt-5 grid gap-4 sm:grid-cols-2">
           <div><dt className="text-xs font-bold text-slate-400">Name</dt><dd className="mt-1 font-bold">{user.name}</dd></div>
           <div><dt className="text-xs font-bold text-slate-400">Username</dt><dd className="mt-1 font-bold">{user.username}</dd></div>

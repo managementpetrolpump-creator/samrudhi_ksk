@@ -136,7 +136,7 @@ export default function StaffManagement({
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold ${tab === key ? "bg-[#073878] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+            className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold ${tab === key ? "bg-[#003b71] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"}`}
           >
             <Icon className="h-4 w-4" />
             {label}
@@ -170,7 +170,7 @@ export default function StaffManagement({
                     <td>
                       {attendanceRecords.some(record => record.employeeId === employee._id && record.dateKey === today && record.status === "present")
                         ? <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">Present</span>
-                        : <button type="button" onClick={() => void markPresent(employee._id)} className="rounded-lg bg-[#006b3c] px-3 py-2 text-xs font-bold text-white">Mark Present</button>}
+                        : <button type="button" onClick={() => void markPresent(employee._id)} className="rounded-lg bg-[#f36f21] px-3 py-2 text-xs font-bold text-white hover:bg-[#d95d19]">Mark Present</button>}
                     </td>
                   </tr>
                 ))}

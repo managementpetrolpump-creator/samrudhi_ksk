@@ -54,7 +54,7 @@ export default async function CashbookPage() {
       <details id="fuel-sales" name="cashbook-sections" open className="app-card group overflow-hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-green-50 text-green-700"><Fuel className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fff2e8] text-[#f36f21]"><Fuel className="h-5 w-5" /></span>
             <span className="min-w-0">
               <span className="block font-bold text-slate-800">Fuel sales</span>
               <span className="block text-xs text-slate-500">All-time totals and the latest daily closes</span>
@@ -67,9 +67,9 @@ export default async function CashbookPage() {
         </summary>
         <div className="space-y-4 border-t border-slate-100 p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <Summary label="Fuel sales · all records" value={money((totals?.totalFuelSalesPaise ?? 0) / 100)} color="bg-green-100 text-green-700" />
+            <Summary label="Fuel sales · all records" value={money((totals?.totalFuelSalesPaise ?? 0) / 100)} color="bg-[#fff2e8] text-[#c54f11]" />
             <Summary label="Cash collected · all records" value={money((totals?.cashCollectionPaise ?? 0) / 100)} color="bg-blue-100 text-blue-700" />
-            <Summary label="Online collected · all records" value={money((totals?.onlineCollectionPaise ?? 0) / 100)} color="bg-purple-100 text-purple-700" />
+            <Summary label="Online collected · all records" value={money((totals?.onlineCollectionPaise ?? 0) / 100)} color="bg-[#eaf2f8] text-[#003b71]" />
             <Summary label="Cash deposited · all records" value={money((cashDeposits?.cashDepositsPaise ?? 0) / 100)} color="bg-orange-100 text-orange-700" />
             <Summary label="Counter balance · latest close" value={money((latest?.closingCounterCashPaise ?? 0) / 100)} color="bg-slate-100 text-slate-700" />
           </div>
@@ -109,7 +109,7 @@ export default async function CashbookPage() {
               <p className="mt-1 text-sm text-slate-500">Save a daily close to see sales and collections here.</p>
             </div>
           )}
-          <Link href="/owner/daily-records" className="inline-block text-sm font-semibold text-[#006b3c] hover:underline">Open daily fuel records</Link>
+          <Link href="/owner/daily-records" className="inline-block text-sm font-semibold text-[#003b71] hover:text-[#f36f21] hover:underline">Open daily fuel records</Link>
         </div>
       </details>
 

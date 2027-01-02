@@ -59,13 +59,12 @@ function SummaryGroup({
 }: {
   title: string;
   metrics: SummaryMetric[];
-  accent: "green" | "blue" | "purple";
+  accent: "orange" | "blue";
   layout?: "rows" | "grid";
 }) {
   const accents = {
-    green: "border-l-green-600",
+    orange: "border-l-[#f36f21]",
     blue: "border-l-blue-600",
-    purple: "border-l-purple-600",
   };
   return (
     <section className={`rounded-xl border border-l-4 border-slate-200 bg-white p-3 ${accents[accent]}`}>
@@ -285,7 +284,7 @@ export default function IndianOilAccounts() {
         <div className="grid gap-3 sm:grid-cols-3">
           <SummaryGroup
             title="Payments to Indian Oil"
-            accent="green"
+            accent="orange"
             metrics={[
               { label: "Today", value: summaryMoney(summary?.todayPaymentPaise) },
               { label: monthLabel, value: summaryMoney(summary?.monthPaymentPaise) },
@@ -302,7 +301,7 @@ export default function IndianOilAccounts() {
           />
           <SummaryGroup
             title="Other entries · separate"
-            accent="purple"
+            accent="blue"
             layout="grid"
             metrics={[
               { label: `Log charges · ${monthLabel}`, value: summaryMoney(summary?.monthLogChargePaise) },

@@ -190,7 +190,7 @@ export default function EmployeeManagement({
                 <td>{employee.role}</td>
                 <td>{new Date(employee.joiningDate).toLocaleDateString("en-IN")}</td>
                 <td><span className={`rounded-full px-2 py-1 text-xs font-bold ${employee.status === "active" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-500"}`}>{employee.status}</span></td>
-                {canEdit && <td><div className="flex gap-3"><button type="button" onClick={() => startEdit(employee)} className="text-xs font-bold text-[#006b3c]">Edit</button><button type="button" onClick={() => void deleteEmployee(employee)} className="text-xs font-bold text-red-600">Delete</button></div></td>}
+                {canEdit && <td><div className="flex gap-3"><button type="button" onClick={() => startEdit(employee)} className="text-xs font-bold text-[#003b71] hover:text-[#f36f21]">Edit</button><button type="button" onClick={() => void deleteEmployee(employee)} className="text-xs font-bold text-red-600">Delete</button></div></td>}
               </tr>
             ))}
           </tbody>
