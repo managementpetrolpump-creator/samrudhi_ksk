@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dateKeySchema } from "@/lib/validation/date";
 
-export const indianOilEntryTypeSchema = z.enum(["payment", "commission"]);
+export const indianOilEntryTypeSchema = z.enum(["payment", "commission", "log_charge", "emi"]);
 export const indianOilPaymentModeSchema = z.enum(["NEFT", "RTGS", "Bank Transfer", "UPI", "Other"]);
 
 export const indianOilTransactionSchema = z.object({
@@ -35,4 +35,8 @@ export type IndianOilSummary = {
   totalPaymentPaise: number;
   monthCommissionPaise: number;
   totalCommissionPaise: number;
+  monthLogChargePaise: number;
+  totalLogChargePaise: number;
+  monthEmiPaise: number;
+  totalEmiPaise: number;
 };

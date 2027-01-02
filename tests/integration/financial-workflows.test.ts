@@ -76,7 +76,7 @@ test("readiness accepts a transaction-capable MongoDB replica set", async () => 
   assert.deepEqual(await response.json(), { status: "ok" });
 });
 
-test("Indian Oil payments and commission credits remain separate and audited", async () => {
+test("Indian Oil entry categories remain separate and audited", async () => {
   const userId = new mongoose.Types.ObjectId().toString();
   const paymentInput = {
     entryType: "payment" as const,
@@ -106,6 +106,20 @@ test("Indian Oil payments and commission credits remain separate and audited", a
     paymentMode: "Bank Transfer",
     referenceNumber: "IOCL-COM-1",
   }, userId, "iocl-commission-idempotency-test");
+  const logCharge = await recordIndianOilTransaction({
+    entryType: "log_charge",
+    dateKey: "2026-12-29",
+    amount: 350,
+    paymentMode: "Bank Transfer",
+    referenceNumber: "IOCL-LOG-1",
+  }, userId, "iocl-log-charge-idempotency-test");
+  const emi = await recordIndianOilTransaction({
+    entryType: "emi",
+    dateKey: "2026-12-20",
+    amount: 1200,
+    paymentMode: "NEFT",
+    referenceNumber: "PUMP-EMI-1",
+  }, userId, "iocl-emi-idempotency-test");
 
   let summary = await getIndianOilSummary("2026-12-29", "2026-12");
   assert.equal(summary.todayPaymentPaise, 89400000);
@@ -113,6 +127,10 @@ test("Indian Oil payments and commission credits remain separate and audited", a
   assert.equal(summary.totalPaymentPaise, 89400000);
   assert.equal(summary.monthCommissionPaise, 12550);
   assert.equal(summary.totalCommissionPaise, 12550);
+  assert.equal(summary.monthLogChargePaise, 35000);
+  assert.equal(summary.totalLogChargePaise, 35000);
+  assert.equal(summary.monthEmiPaise, 120000);
+  assert.equal(summary.totalEmiPaise, 120000);
 
   await updateIndianOilTransaction(payment.transaction._id.toString(), {
     dateKey: "2026-12-29",
@@ -131,18 +149,20 @@ test("Indian Oil payments and commission credits remain separate and audited", a
   assert.equal(summary.monthPaymentPaise, 400000);
   assert.equal(summary.totalPaymentPaise, 400000);
   assert.equal(summary.totalCommissionPaise, 12550);
+  assert.equal(summary.totalLogChargePaise, 35000);
+  assert.equal(summary.totalEmiPaise, 120000);
   assert.equal((await IndianOilTransaction.findById(payment.transaction._id))?.reversedAt instanceof Date, true);
   assert.equal((await IndianOilTransaction.findById(secondPayment.transaction._id))?.reversedAt, undefined);
   assert.equal((await IndianOilTransaction.findById(commission.transaction._id))?.reversedAt, undefined);
 
   const auditActions = await AuditLog.find({
     recordType: "IndianOilTransaction",
-    recordId: { $in: [payment.transaction._id.toString(), secondPayment.transaction._id.toString(), commission.transaction._id.toString()] },
+    recordId: { $in: [payment.transaction._id.toString(), secondPayment.transaction._id.toString(), commission.transaction._id.toString(), logCharge.transaction._id.toString(), emi.transaction._id.toString()] },
   })
     .sort({ createdAt: 1 })
     .select("recordId action")
     .lean();
-  assert.deepEqual(auditActions.map(item => item.action), ["created", "created", "created", "updated", "reversed"]);
+  assert.deepEqual(auditActions.map(item => item.action), ["created", "created", "created", "created", "created", "updated", "reversed"]);
 });
 
 test("pump settings persist buying prices separately from selling prices", async () => {
@@ -355,6 +375,22 @@ test("profit and loss values sold fuel, commission, expenses, and inventory loss
       amountPaise: 1000000,
       paymentMode: "NEFT",
       referenceNumber: "PL-SUPPLIER-PAYMENT",
+      createdBy: supervisorId,
+    },
+    {
+      entryType: "log_charge",
+      dateKey,
+      amountPaise: 25000,
+      paymentMode: "Bank Transfer",
+      referenceNumber: "PL-LOG-CHARGE",
+      createdBy: supervisorId,
+    },
+    {
+      entryType: "emi",
+      dateKey,
+      amountPaise: 75000,
+      paymentMode: "NEFT",
+      referenceNumber: "PL-EMI",
       createdBy: supervisorId,
     },
   ]);

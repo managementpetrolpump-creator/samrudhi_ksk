@@ -90,6 +90,42 @@ export async function getIndianOilSummary(today: string, monthKey: string): Prom
         totalCommissionPaise: {
           $sum: { $cond: [{ $eq: ["$entryType", "commission"] }, "$amountPaise", 0] },
         },
+        monthLogChargePaise: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$entryType", "log_charge"] },
+                  { $gte: ["$dateKey", month.start] },
+                  { $lt: ["$dateKey", month.end] },
+                ],
+              },
+              "$amountPaise",
+              0,
+            ],
+          },
+        },
+        totalLogChargePaise: {
+          $sum: { $cond: [{ $eq: ["$entryType", "log_charge"] }, "$amountPaise", 0] },
+        },
+        monthEmiPaise: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ["$entryType", "emi"] },
+                  { $gte: ["$dateKey", month.start] },
+                  { $lt: ["$dateKey", month.end] },
+                ],
+              },
+              "$amountPaise",
+              0,
+            ],
+          },
+        },
+        totalEmiPaise: {
+          $sum: { $cond: [{ $eq: ["$entryType", "emi"] }, "$amountPaise", 0] },
+        },
       },
     },
     { $project: { _id: 0 } },
@@ -100,6 +136,10 @@ export async function getIndianOilSummary(today: string, monthKey: string): Prom
     totalPaymentPaise: 0,
     monthCommissionPaise: 0,
     totalCommissionPaise: 0,
+    monthLogChargePaise: 0,
+    totalLogChargePaise: 0,
+    monthEmiPaise: 0,
+    totalEmiPaise: 0,
   };
 }
 
@@ -138,9 +178,12 @@ export async function recordIndianOilTransaction(
         recordType: "IndianOilTransaction",
         recordId: transaction._id.toString(),
         updatedData: transaction.toObject(),
-        reason: input.entryType === "payment"
-          ? "Indian Oil supplier payment recorded"
-          : "Indian Oil commission credit recorded separately",
+        reason: {
+          payment: "Indian Oil supplier payment recorded",
+          commission: "Indian Oil commission credit recorded separately",
+          log_charge: "Indian Oil log charge recorded separately",
+          emi: "Indian Oil EMI recorded separately",
+        }[input.entryType],
       }], { session });
 
       return { transaction, duplicate: false };

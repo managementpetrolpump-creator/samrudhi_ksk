@@ -171,9 +171,12 @@ export default function IndianOilAccounts() {
         ? "Indian Oil entry updated and audited."
         : data.duplicate
           ? "This entry was already saved."
-          : entryType === "payment"
-            ? "Indian Oil payment recorded."
-            : "Indian Oil commission credit recorded separately.");
+          : {
+            payment: "Indian Oil payment recorded.",
+            commission: "Indian Oil commission credit recorded separately.",
+            log_charge: "Log charge recorded separately.",
+            emi: "EMI recorded separately.",
+          }[entryType]);
       resetForm();
       setLoading(true);
       setRefreshKey(value => value + 1);
@@ -211,11 +214,29 @@ export default function IndianOilAccounts() {
 
   const summary = result?.summary;
   const monthLabel = result ? displayMonth(result.summaryMonth) : "Selected month";
+  const entryTypeLabels: Record<IndianOilEntryType, string> = {
+    payment: "Payment to Indian Oil",
+    commission: "Commission credit",
+    log_charge: "Log charge",
+    emi: "EMI",
+  };
+  const dateLabels: Record<IndianOilEntryType, string> = {
+    payment: "Payment Date",
+    commission: "Commission Date",
+    log_charge: "Log Charge Date",
+    emi: "EMI Date",
+  };
+  const amountLabels: Record<IndianOilEntryType, string> = {
+    payment: "Amount Paid (₹)",
+    commission: "Commission Received (₹)",
+    log_charge: "Log Charge (₹)",
+    emi: "EMI Amount (₹)",
+  };
 
   return (
     <section id="indian-oil-account" className="mt-8 scroll-mt-24 space-y-5">
       <div>
-        <h2 className="text-xl font-bold text-slate-800">Indian Oil Payment Entry</h2>
+        <h2 className="text-xl font-bold text-slate-800">Indian Oil Account Entry</h2>
         <p className="mt-1 text-sm text-slate-500">
           Record actual supplier payments. Commission credits are maintained separately and are not payments, expenses, or profit deductions.
         </p>
@@ -227,6 +248,10 @@ export default function IndianOilAccounts() {
         <SummaryCard label="Total Payments Made to Indian Oil" value={money((summary?.totalPaymentPaise ?? 0) / 100)} tone="orange" />
         <SummaryCard label={`Commission Credits · ${monthLabel} (separate)`} value={money((summary?.monthCommissionPaise ?? 0) / 100)} tone="purple" />
         <SummaryCard label="Total Commission Credits (separate)" value={money((summary?.totalCommissionPaise ?? 0) / 100)} tone="teal" />
+        <SummaryCard label={`Log Charges · ${monthLabel} (separate)`} value={money((summary?.monthLogChargePaise ?? 0) / 100)} tone="orange" />
+        <SummaryCard label="Total Log Charges (separate)" value={money((summary?.totalLogChargePaise ?? 0) / 100)} tone="blue" />
+        <SummaryCard label={`EMI · ${monthLabel} (separate)`} value={money((summary?.monthEmiPaise ?? 0) / 100)} tone="green" />
+        <SummaryCard label="Total EMI (separate)" value={money((summary?.totalEmiPaise ?? 0) / 100)} tone="purple" />
       </div>
 
       <form onSubmit={submit} className="app-card grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
@@ -235,7 +260,7 @@ export default function IndianOilAccounts() {
           <p className="mt-1 text-xs text-slate-500">
             {editing
               ? "A reason is required and the change will be written to audit history."
-              : "Record payments to Indian Oil and commission credits as separate entry types."}
+              : "Record Indian Oil payments, commission credits, log charges, and EMI separately. Log charges and EMI stay out of supplier payment and commission totals."}
           </p>
         </div>
         <label className="block text-sm font-medium text-slate-700">
@@ -249,18 +274,20 @@ export default function IndianOilAccounts() {
           >
             <option value="payment">Payment made to Indian Oil</option>
             <option value="commission">Commission credit received</option>
+            <option value="log_charge">Log charge</option>
+            <option value="emi">EMI</option>
           </select>
         </label>
         <label className="block text-sm font-medium text-slate-700">
-          {entryType === "payment" ? "Payment Date" : "Commission Date"}
+          {dateLabels[entryType]}
           <input required type="date" value={dateKey} onChange={event => setDateKey(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
-          {entryType === "payment" ? "Amount Paid (₹)" : "Commission Received (₹)"}
+          {amountLabels[entryType]}
           <input required type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 p-3" />
         </label>
         <label className="block text-sm font-medium text-slate-700">
-          {entryType === "payment" ? "Payment Mode" : "Credit Mode"}
+          {entryType === "commission" ? "Credit Mode" : "Payment Mode"}
           <select required value={paymentMode} onChange={event => setPaymentMode(event.target.value as IndianOilPaymentMode)} className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-3">
             {paymentModes.map(mode => <option key={mode} value={mode}>{mode}</option>)}
           </select>
@@ -292,7 +319,7 @@ export default function IndianOilAccounts() {
       <section className="app-card p-5">
         <div className="flex flex-col gap-3">
           <div>
-            <h3 className="font-bold text-slate-800">Indian Oil Payment & Commission History</h3>
+            <h3 className="font-bold text-slate-800">Indian Oil Account Entry History</h3>
             <p className="mt-1 text-xs text-slate-500">Reversed entries remain visible for audit and are excluded from totals.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -302,6 +329,8 @@ export default function IndianOilAccounts() {
                 <option value="all">All entries</option>
                 <option value="payment">Payments only</option>
                 <option value="commission">Commission credits only</option>
+                <option value="log_charge">Log charges only</option>
+                <option value="emi">EMI only</option>
               </select>
             </label>
             <label className="block text-sm font-medium text-slate-700">
@@ -338,7 +367,7 @@ export default function IndianOilAccounts() {
               {result?.transactions.map(transaction => (
                 <tr key={transaction._id} className="border-t border-slate-100 align-top">
                   <td className="whitespace-nowrap px-3 py-3">{displayDate(transaction.dateKey)}</td>
-                  <td className="px-3 py-3">{transaction.entryType === "payment" ? "Payment to Indian Oil" : "Commission credit"}</td>
+                  <td className="px-3 py-3">{entryTypeLabels[transaction.entryType]}</td>
                   <td className="whitespace-nowrap px-3 py-3 font-semibold">{money(transaction.amountPaise / 100)}</td>
                   <td className="px-3 py-3">{transaction.paymentMode}</td>
                   <td className="px-3 py-3">{transaction.referenceNumber || "-"}</td>

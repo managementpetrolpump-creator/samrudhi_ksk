@@ -17,7 +17,7 @@ export interface IIndianOilTransaction {
 }
 
 const IndianOilTransactionSchema = new Schema<IIndianOilTransaction>({
-  entryType: { type: String, enum: ["payment", "commission"], required: true, index: true },
+  entryType: { type: String, enum: ["payment", "commission", "log_charge", "emi"], required: true, index: true },
   dateKey: { type: String, required: true, index: true },
   amountPaise: { type: Number, required: true, min: 1 },
   paymentMode: { type: String, enum: ["NEFT", "RTGS", "Bank Transfer", "UPI", "Other"], required: true },

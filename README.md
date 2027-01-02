@@ -105,7 +105,7 @@ The shell keeps navigation on the configured deployment inside the app, opens ex
 - `GET /api/health` checks for a transaction-capable MongoDB deployment and can be used as a hosting-platform readiness endpoint.
 - Owners and supervisors can manage per-litre fuel buying and selling prices. Stock is not shown as a fabricated estimate.
 - Fuel Management records bulk deliveries by fuel type, supplier, litres and buying rate; received fuel increases available stock. Daily meter readings deduct litres sold. Tank dips use the supplied IOCL 20 KL calibration for both fuels by default; owners and supervisors can save custom charts, with dip readings interpolated between adjacent points and out-of-range measurements rejected. Dip counts and variances are recorded in Audit History.
-- The Fuel Sales & Indian Oil Accounts page shows daily retail sales, a separate pump-account opening balance and money-in ledger, and the Indian Oil supplier ledger. Pump-account funds, retail sales, supplier payments, and commission credits remain separate; pump-account changes are audited.
+- The Fuel Sales & Indian Oil Accounts page shows daily retail sales, a separate pump-account opening balance and money-in ledger, and Indian Oil entries for supplier payments, commission credits, log charges, and EMI. Log charges and EMI have separate totals and are excluded from supplier-payment/commission totals and profit/loss; pump-account changes are audited.
 - Online collections are tracked separately and do not affect counter cash.
 
 ## Production deployment checklist
