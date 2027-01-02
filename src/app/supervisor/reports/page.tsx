@@ -7,7 +7,7 @@ export default async function SupervisorReportsPage() {
   return (
     <DashboardShell role="supervisor" name={user.name}>
       <h1 className="text-2xl font-bold">Reports</h1>
-      <p className="mt-1 text-sm text-slate-500">Review fuel sales and collections for a date range.</p>
+      <p className="mt-1 text-sm text-slate-500">Review profit/loss, fuel sales, inventory purchases, commissions, and expenses for a date range.</p>
       <div className="mt-6"><ReportView /></div>
     </DashboardShell>
   );

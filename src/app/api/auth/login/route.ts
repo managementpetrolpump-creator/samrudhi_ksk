@@ -45,13 +45,33 @@ const otpVerificationSchema = z.object({
   role: z.enum(["owner", "supervisor"]),
 });
 
+const phonePasswordSchema = z.object({
+  phone: z.string().trim().regex(/^(\+?91)?[6-9]\d{9}$/),
+  password: z.string().min(1).max(128),
+  role: z.enum(["owner", "supervisor"]),
+});
+
 const legacySchema = z.object({
   username: z.string().trim().min(1).max(50),
   password: z.string().min(1).max(128),
   role: z.enum(["owner", "supervisor"]),
 });
 
-const loginSchema = z.union([otpCredentialsSchema, otpVerificationSchema, legacySchema]);
+const loginSchema = z.union([otpCredentialsSchema, otpVerificationSchema, phonePasswordSchema, legacySchema]);
+
+function getLoginPhone(role: "owner" | "supervisor") {
+  const configuredPhone = role === "owner"
+    ? process.env.OWNER_LOGIN_PHONE || process.env.DEMO_OWNER_PHONE || "8456881889"
+    : process.env.SUPERVISOR_LOGIN_PHONE || process.env.DEMO_SUPERVISOR_PHONE || "9999999999";
+  return normalizePhone(configuredPhone);
+}
+
+function getLoginUsername(role: "owner" | "supervisor", phone: string) {
+  const configuredUsername = role === "owner"
+    ? process.env.OWNER_USERNAME
+    : process.env.SUPERVISOR_USERNAME;
+  return (configuredUsername || phone).trim().toLowerCase();
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -94,18 +114,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, redirectUrl: `/${role}/dashboard` });
     }
 
-    const { username, password } = data;
+    const username = "phone" in data
+      ? getLoginUsername(role, normalizePhone(data.phone))
+      : data.username;
+    const password = data.password;
     await connectDB();
-    const attempt = await consumeLoginAttempt(username, role);
+    const attempt = await consumeLoginAttempt("phone" in data ? normalizePhone(data.phone) : username, role);
     if (attempt.limited) {
       return NextResponse.json(
         { message: "Too many sign-in attempts. Try again later." },
         { status: 429, headers: { "Retry-After": String(attempt.retryAfterSeconds) } },
       );
     }
+    if ("phone" in data && normalizePhone(data.phone) !== getLoginPhone(role)) {
+      return NextResponse.json({ message: "Invalid mobile number or password." }, { status: 401 });
+    }
     const user = await User.findOne({ username: username.toLowerCase(), role, isActive: true }).select("+password");
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      return NextResponse.json({ message: "Invalid username or password." }, { status: 401 });
+      const message = "phone" in data ? "Invalid mobile number or password." : "Invalid username or password.";
+      return NextResponse.json({ message }, { status: 401 });
     }
     await clearLoginAttempts(attempt.key);
     await createSession({ id: user._id.toString(), name: user.name, username: user.username, role: user.role });

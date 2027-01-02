@@ -9,6 +9,28 @@ export interface DipCalibrationPoint {
   litres: number;
 }
 
+const IOCL_20KL_DIAMETER_CM = 210;
+const IOCL_20KL_RADIUS_CM = IOCL_20KL_DIAMETER_CM / 2;
+const IOCL_20KL_DEADWOOD_LITRES = 18;
+const IOCL_20KL_FULL_VOLUME_LITRES = 21_628.93;
+// Derive effective length from the chart's full-dip row to preserve its listed capacity.
+const IOCL_20KL_EFFECTIVE_LENGTH_CM =
+  (IOCL_20KL_FULL_VOLUME_LITRES + IOCL_20KL_DEADWOOD_LITRES) * 1_000
+  / (Math.PI * IOCL_20KL_RADIUS_CM ** 2);
+
+export const IOCL_20KL_TANK_CHART: DipCalibrationPoint[] = Array.from(
+  { length: IOCL_20KL_DIAMETER_CM + 1 },
+  (_, dipCm) => {
+    if (dipCm === 0) return { dipCm, litres: 0 };
+    const radius = IOCL_20KL_RADIUS_CM;
+    const segmentArea = radius ** 2 * Math.acos((radius - dipCm) / radius)
+      - (radius - dipCm) * Math.sqrt(2 * radius * dipCm - dipCm ** 2);
+    const litres = segmentArea * IOCL_20KL_EFFECTIVE_LENGTH_CM / 1_000
+      - IOCL_20KL_DEADWOOD_LITRES * dipCm / IOCL_20KL_DIAMETER_CM;
+    return { dipCm, litres: Number(litres.toFixed(2)) };
+  },
+);
+
 export function calculateLitresFromDip(points: DipCalibrationPoint[], dipCm: number) {
   if (!Number.isFinite(dipCm) || dipCm < 0) {
     throw new Error("Dip measurement must be a valid non-negative number.");

@@ -17,6 +17,8 @@ import PumpSettings from "@/server/models/PumpSettings";
 import { money } from "@/lib/format";
 import SalesChart from "@/features/dashboard/components/SalesChart";
 import DashboardBanner from "@/features/dashboard/components/DashboardBanner";
+import IndianOilDashboardSummary from "@/features/indian-oil/components/IndianOilDashboardSummary";
+import { getPumpAccountBalance } from "@/server/services/pump-account";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,7 @@ export default async function SupervisorDashboard() {
   const user = await requireRole("supervisor");
   await connectDB();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const [record, deposits, recent, settings, auditLogs, salaries, expenseData] = await Promise.all([
+  const [record, deposits, recent, settings, auditLogs, salaries, expenseData, pumpAccountBalance] = await Promise.all([
     DailyRecord.findOne({ dateKey: today }),
     BankDeposit.find({ dateKey: today }).sort({ createdAt: -1 }).select("bankName referenceNumber amountPaise").lean(),
     DailyRecord.find().sort({ dateKey: -1 }).limit(31).select("dateKey readings status").lean(),
@@ -54,6 +56,7 @@ export default async function SupervisorDashboard() {
         settledTransactions: parties.filter(party => party.status === "closed").length,
       };
     })(),
+    getPumpAccountBalance(),
   ]);
 
   const chart = [...recent].reverse().map(item => ({
@@ -100,6 +103,8 @@ export default async function SupervisorDashboard() {
         <SmallMetric label="Settled Parties" value={String(expenseData.settledTransactions)} />
       </div>
 
+      <IndianOilDashboardSummary href="/supervisor/cashbook#indian-oil-account" />
+
       <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_1fr_0.78fr]">
         <section className="app-card p-4">
           <div className="flex items-center justify-between">
@@ -124,16 +129,20 @@ export default async function SupervisorDashboard() {
         </section>
 
         <section className="app-card p-4">
-          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Scale className="h-5 w-5 text-violet-600" /> Balance Status</h2>
+          <h2 className="flex items-center gap-2 font-bold text-slate-800"><Scale className="h-5 w-5 text-violet-600" /> Petrol Pump Account Balance</h2>
           <div className="mt-4 space-y-3 text-sm">
-            <BalanceLine label="Opening Cash" value={money(openingCash / 100)} />
-            <BalanceLine label="Today&apos;s Cash" value={money(cashCollection / 100)} />
-            <BalanceLine label="Expenses" value={money(todayExpenses / 100)} />
-            <BalanceLine label="Bank Deposit" value={money(todayDeposits / 100)} />
+            <BalanceLine
+              label="Opening balance"
+              value={pumpAccountBalance.openingBalance ? money(pumpAccountBalance.openingBalance.amountPaise / 100) : "Not set"}
+            />
+            <BalanceLine label="Money added" value={money(pumpAccountBalance.totalMoneyInPaise / 100)} />
           </div>
           <div className="mt-4 flex items-center justify-between rounded-lg border border-green-100 bg-green-50 px-3 py-2 text-sm font-bold text-green-700">
-            <span>Closing Balance</span><span>{money(closingCash / 100)}</span>
+            <span>Current pump account balance</span><span>{money(pumpAccountBalance.currentBalancePaise / 100)}</span>
           </div>
+          <Link href="/supervisor/cashbook#pump-account" className="mt-3 inline-block text-sm font-semibold text-[#006b3c] hover:underline">
+            View or update pump account
+          </Link>
         </section>
       </div>
 

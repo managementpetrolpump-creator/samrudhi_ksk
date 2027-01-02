@@ -63,6 +63,105 @@ const partyBalanceSchema = z.object({
   status: z.string(),
 });
 
+const fuelProfitLineSchema = z.object({
+  litres: z.number().nonnegative(),
+  revenuePaise: z.number().int().nonnegative(),
+  costOfSalesPaise: z.number().int().nonnegative().nullable(),
+  openingStockLitres: z.number().nonnegative().nullable(),
+  openingStockValuePaise: z.number().int().nonnegative().nullable(),
+  closingStockLitres: z.number().nonnegative().nullable(),
+  closingStockValuePaise: z.number().int().nonnegative().nullable(),
+});
+
+const inventoryOpeningReportSchema = z.object({
+  dateKey: z.string(),
+  msOpeningLitres: z.number().nonnegative(),
+  msOpeningValuePaise: z.number().int().nonnegative(),
+  hsdOpeningLitres: z.number().nonnegative(),
+  hsdOpeningValuePaise: z.number().int().nonnegative(),
+  note: z.string(),
+});
+
+const fuelPurchaseReportSchema = z.object({
+  _id: z.string(),
+  dateKey: z.string(),
+  fuelType: z.enum(["MS", "HSD"]),
+  supplierName: z.string(),
+  litres: z.number().nonnegative(),
+  buyingPricePaise: z.number().int().nonnegative(),
+  totalCostPaise: z.number().int().nonnegative(),
+  invoiceNumber: z.string(),
+  remarks: z.string(),
+});
+
+const indianOilReportSchema = z.object({
+  _id: z.string(),
+  dateKey: z.string(),
+  amountPaise: z.number().int().nonnegative(),
+  paymentMode: z.string(),
+  referenceNumber: z.string(),
+  remarks: z.string(),
+});
+
+const salaryReportSchema = z.object({
+  _id: z.string(),
+  dateKey: z.string(),
+  employeeName: z.string(),
+  month: z.string(),
+  paidAmountPaise: z.number().int().nonnegative(),
+  paymentMethod: z.string(),
+  remarks: z.string(),
+});
+
+const stockCountReportSchema = z.object({
+  _id: z.string(),
+  dateKey: z.string(),
+  fuelType: z.enum(["MS", "HSD"]),
+  physicalLitres: z.number().nonnegative(),
+  varianceLitres: z.number(),
+  reason: z.string(),
+});
+
+export const profitLossReportSchema = z.object({
+  status: z.enum(["ready", "setup_required", "outside_coverage", "inventory_incomplete"]),
+  message: z.string(),
+  method: z.literal("moving_weighted_average"),
+  periodFrom: z.string(),
+  periodTo: z.string(),
+  openingInventory: inventoryOpeningReportSchema.nullable(),
+  sales: z.object({
+    MS: fuelProfitLineSchema,
+    HSD: fuelProfitLineSchema,
+  }),
+  fuelRevenuePaise: z.number().int().nonnegative(),
+  commissionIncomePaise: z.number().int().nonnegative(),
+  fuelCostOfSalesPaise: z.number().int().nonnegative().nullable(),
+  inventoryLossPaise: z.number().int().nonnegative().nullable(),
+  operatingExpensesPaise: z.number().int().nonnegative(),
+  advancesExcludedPaise: z.number().int().nonnegative(),
+  salaryPaidPaise: z.number().int().nonnegative(),
+  netProfitPaise: z.number().int().nullable(),
+  fuelPurchasesPaise: z.number().int().nonnegative(),
+  supplierPaymentsPaise: z.number().int().nonnegative(),
+  inventoryIssues: z.array(z.object({
+    fuelType: z.enum(["MS", "HSD"]),
+    dateKey: z.string(),
+    message: z.string(),
+    litres: z.number().nonnegative().optional(),
+  })),
+  fuelPurchaseRecords: z.array(fuelPurchaseReportSchema),
+  commissionRecords: z.array(indianOilReportSchema),
+  supplierPaymentRecords: z.array(indianOilReportSchema),
+  salaryRecords: z.array(salaryReportSchema),
+  operatingExpenseRecords: z.array(expenseRecordSchema),
+  advanceRecords: z.array(expenseRecordSchema),
+  stockCountRecords: z.array(stockCountReportSchema),
+  inventoryLossByFuel: z.object({
+    MS: z.number().int().nonnegative(),
+    HSD: z.number().int().nonnegative(),
+  }).nullable(),
+});
+
 export const reportSummarySchema = z.object({
   count: z.number().int().nonnegative(),
   totalFuelSales: z.number(),
@@ -85,6 +184,7 @@ export const reportSummarySchema = z.object({
   partyPaymentRecords: z.array(partyPaymentRecordSchema),
   partyAdvanceRecords: z.array(partyAdvanceRecordSchema),
   partyBalances: z.array(partyBalanceSchema),
+  profitLoss: profitLossReportSchema,
 });
 
 export type ReportSummary = z.infer<typeof reportSummarySchema>;

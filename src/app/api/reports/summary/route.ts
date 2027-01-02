@@ -9,6 +9,7 @@ import Party from "@/server/models/Party";
 import PartyPayment from "@/server/models/PartyPayment";
 import PartyAdvance from "@/server/models/PartyAdvance";
 import { getPartyCreditTotals } from "@/server/services/expenses";
+import { getProfitLossReport } from "@/server/services/profit-loss";
 import { reportSummarySchema } from "@/features/reports/schemas/report";
 
 function salaryDateKey(date: Date) {
@@ -87,6 +88,7 @@ export async function GET(request: NextRequest) {
   const partyAdvancesPaise = partyAdvances.reduce((sum, advance) => sum + advance.remainingPaise, 0);
   const pendingPartyPayments = parties.filter(party => party.status === "open" && party.outstandingPaise > 0).length;
   const settledTransactions = parties.filter(party => party.status === "closed").length;
+  const profitLoss = await getProfitLossReport(from, to);
 
   const summary = reportSummarySchema.parse({
     count: records.length,
@@ -146,6 +148,7 @@ export async function GET(request: NextRequest) {
       advancePaise: party.advancePaise,
       status: party.status,
     })),
+    profitLoss,
   });
   return NextResponse.json(summary);
 }

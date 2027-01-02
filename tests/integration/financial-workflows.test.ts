@@ -6,10 +6,12 @@ import { GET as checkHealth } from "@/app/api/health/route";
 import type { DailyEntryInput } from "@/features/daily-records/schemas/entry";
 import type { DepositInput } from "@/features/deposits/schemas/deposit";
 import type { FuelPurchaseInput, FuelStockCountInput } from "@/features/fuel/schemas/inventory";
+import { profitLossReportSchema } from "@/features/reports/schemas/report";
 import { AppError } from "@/server/errors";
 import BankDeposit from "@/server/models/BankDeposit";
 import DailyRecord from "@/server/models/DailyRecord";
 import LoginAttempt from "@/server/models/LoginAttempt";
+import SalaryRecord from "@/server/models/SalaryRecord";
 import PumpSettings from "@/server/models/PumpSettings";
 import Party from "@/server/models/Party";
 import DailyExpense from "@/server/models/DailyExpense";
@@ -18,16 +20,23 @@ import PartyAdvance from "@/server/models/PartyAdvance";
 import PartyTransaction from "@/server/models/PartyTransaction";
 import Employee from "@/server/models/Employee";
 import Attendance from "@/server/models/Attendance";
+import IndianOilTransaction from "@/server/models/IndianOilTransaction";
 import FuelPurchase from "@/server/models/FuelPurchase";
 import FuelStockCount from "@/server/models/FuelStockCount";
 import FuelTankCalibration from "@/server/models/FuelTankCalibration";
+import FuelInventoryOpening from "@/server/models/FuelInventoryOpening";
+import PumpAccountEntry from "@/server/models/PumpAccountEntry";
 import AuditLog, { AUDIT_ACTIVITY_FILTER } from "@/server/models/AuditLog";
 import connectDB from "@/server/db/mongodb";
 import { createDailyRecord } from "@/server/services/daily-records";
 import { createDeposit } from "@/server/services/deposits";
 import { createExpense, recordPartyPayment, reversePartyPayment, updateExpense, deleteExpense, givePartyAdvance, reversePartyAdvance, getPartyCreditTotals } from "@/server/services/expenses";
 import { attendanceEmployeeExists } from "@/server/services/attendance";
+import { getIndianOilSummary, recordIndianOilTransaction, reverseIndianOilTransaction, updateIndianOilTransaction } from "@/server/services/indian-oil";
 import { recordFuelPurchase, recordFuelStockCount, saveFuelTankCalibration } from "@/server/services/fuel-inventory";
+import { setFuelInventoryOpening } from "@/server/services/fuel-inventory-opening";
+import { getProfitLossReport } from "@/server/services/profit-loss";
+import { getPumpAccountBalance, getPumpAccountSnapshot, recordPumpAccountMoneyIn, setPumpAccountOpeningBalance } from "@/server/services/pump-account";
 import { clearLoginAttempts, consumeLoginAttempt } from "@/server/services/login-rate-limit";
 
 let replicaSet: MongoMemoryReplSet;
@@ -43,7 +52,7 @@ before(async () => {
   const topology = await mongoose.connection.db?.admin().command({ hello: 1 });
   assert.equal(typeof topology?.setName, "string");
   await mongoose.connection.dropDatabase();
-  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), FuelPurchase.init(), FuelStockCount.init(), FuelTankCalibration.init(), AuditLog.init()]);
+  await Promise.all([DailyRecord.init(), BankDeposit.init(), PumpSettings.init(), LoginAttempt.init(), SalaryRecord.init(), Party.init(), DailyExpense.init(), PartyPayment.init(), PartyAdvance.init(), PartyTransaction.init(), Employee.init(), Attendance.init(), IndianOilTransaction.init(), FuelPurchase.init(), FuelStockCount.init(), FuelTankCalibration.init(), FuelInventoryOpening.init(), PumpAccountEntry.init(), AuditLog.init()]);
   await PumpSettings.create({
     key: "main",
     initialMSReading: 1000,
@@ -65,6 +74,87 @@ test("readiness accepts a transaction-capable MongoDB replica set", async () => 
   const response = await checkHealth();
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok" });
+});
+
+test("Indian Oil payments and commission credits remain separate and audited", async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const paymentInput = {
+    entryType: "payment" as const,
+    dateKey: "2026-12-29",
+    amount: 890000,
+    paymentMode: "NEFT" as const,
+    referenceNumber: "IOCL-PAY-1",
+  };
+  const payment = await recordIndianOilTransaction(paymentInput, userId, "iocl-payment-idempotency-test");
+  const duplicate = await recordIndianOilTransaction(paymentInput, userId, "iocl-payment-idempotency-test");
+  assert.equal(duplicate.duplicate, true);
+  assert.equal(duplicate.transaction._id.toString(), payment.transaction._id.toString());
+  await assert.rejects(
+    recordIndianOilTransaction({ ...paymentInput, amount: 800000 }, userId, "iocl-payment-idempotency-test"),
+    error => error instanceof AppError && error.status === 409,
+  );
+  const secondPayment = await recordIndianOilTransaction({
+    ...paymentInput,
+    amount: 4000,
+    referenceNumber: "IOCL-PAY-2",
+  }, userId, "iocl-second-payment-idempotency-test");
+
+  const commission = await recordIndianOilTransaction({
+    entryType: "commission",
+    dateKey: "2026-12-29",
+    amount: 125.5,
+    paymentMode: "Bank Transfer",
+    referenceNumber: "IOCL-COM-1",
+  }, userId, "iocl-commission-idempotency-test");
+
+  let summary = await getIndianOilSummary("2026-12-29", "2026-12");
+  assert.equal(summary.todayPaymentPaise, 89400000);
+  assert.equal(summary.monthPaymentPaise, 89400000);
+  assert.equal(summary.totalPaymentPaise, 89400000);
+  assert.equal(summary.monthCommissionPaise, 12550);
+  assert.equal(summary.totalCommissionPaise, 12550);
+
+  await updateIndianOilTransaction(payment.transaction._id.toString(), {
+    dateKey: "2026-12-29",
+    amount: 900000,
+    paymentMode: "RTGS",
+    referenceNumber: "IOCL-PAY-1-CORRECTED",
+    reason: "Corrected the payment amount and reference.",
+  }, userId);
+  summary = await getIndianOilSummary("2026-12-29", "2026-12");
+  assert.equal(summary.totalPaymentPaise, 90400000);
+  assert.equal(summary.totalCommissionPaise, 12550);
+
+  await reverseIndianOilTransaction(payment.transaction._id.toString(), "Duplicate bank confirmation.", userId);
+  summary = await getIndianOilSummary("2026-12-29", "2026-12");
+  assert.equal(summary.todayPaymentPaise, 400000);
+  assert.equal(summary.monthPaymentPaise, 400000);
+  assert.equal(summary.totalPaymentPaise, 400000);
+  assert.equal(summary.totalCommissionPaise, 12550);
+  assert.equal((await IndianOilTransaction.findById(payment.transaction._id))?.reversedAt instanceof Date, true);
+  assert.equal((await IndianOilTransaction.findById(secondPayment.transaction._id))?.reversedAt, undefined);
+  assert.equal((await IndianOilTransaction.findById(commission.transaction._id))?.reversedAt, undefined);
+
+  const auditActions = await AuditLog.find({
+    recordType: "IndianOilTransaction",
+    recordId: { $in: [payment.transaction._id.toString(), secondPayment.transaction._id.toString(), commission.transaction._id.toString()] },
+  })
+    .sort({ createdAt: 1 })
+    .select("recordId action")
+    .lean();
+  assert.deepEqual(auditActions.map(item => item.action), ["created", "created", "created", "updated", "reversed"]);
+});
+
+test("pump settings persist buying prices separately from selling prices", async () => {
+  const settings = await PumpSettings.findOneAndUpdate(
+    { key: "main" },
+    { msBuyingPricePaise: 8642, hsdBuyingPricePaise: 7531 },
+    { returnDocument: "after" },
+  );
+  assert.equal(settings?.msBuyingPricePaise, 8642);
+  assert.equal(settings?.hsdBuyingPricePaise, 7531);
+  assert.equal(settings?.msPricePaise, 10000);
+  assert.equal(settings?.hsdPricePaise, 8000);
 });
 
 test("bulk fuel purchases add stock once and physical counts reconcile it with an audit trail", async () => {
@@ -114,14 +204,238 @@ test("bulk fuel purchases add stock once and physical counts reconcile it with a
   assert.equal(count.stockCount.varianceLitres, -675.623);
   assert.equal(duplicateCount.duplicate, true);
   assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 124.5);
+  const changedDipCount = await recordFuelStockCount({
+    ...countInput,
+    dateKey: "2026-12-22",
+    dipCm: 24.25,
+  }, userId, "fuel-count-changed-dip-test");
+  assert.equal(changedDipCount.stockCount.physicalLitres, 212.25);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.msStockLitres, 212.25);
   const audit = await AuditLog.find({
     recordType: { $in: ["FuelPurchase", "FuelStockCount"] },
-    recordId: { $in: [first.purchase._id.toString(), count.stockCount._id.toString()] },
+    recordId: { $in: [first.purchase._id.toString(), count.stockCount._id.toString(), changedDipCount.stockCount._id.toString()] },
   }).sort({ createdAt: 1 }).select("recordType action").lean();
   assert.deepEqual(audit.map(entry => [entry.recordType, entry.action]), [
     ["FuelPurchase", "created"],
     ["FuelStockCount", "reconciled"],
+    ["FuelStockCount", "reconciled"],
   ]);
+});
+
+test("the default IOCL chart reconciles any dip level without a saved custom chart", async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const countInput: FuelStockCountInput = {
+    fuelType: "HSD",
+    dateKey: "2026-12-22",
+    dipCm: 26,
+    reason: "Routine tank dip",
+  };
+  const count = await recordFuelStockCount(countInput, userId, "hsd-reference-count-test");
+
+  assert.equal(count.stockCount.physicalLitres, 1537.87);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.hsdStockLitres, 1537.87);
+  const changedDipCount = await recordFuelStockCount(
+    { ...countInput, dateKey: "2026-12-23", dipCm: 25.9 },
+    userId,
+    "hsd-interpolated-count-test",
+  );
+  assert.equal(changedDipCount.stockCount.physicalLitres, 1529.305);
+  assert.equal((await PumpSettings.findOne({ key: "main" }))?.hsdStockLitres, 1529.305);
+});
+
+test("pump account opening balance and money-in records build an audited running balance", async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const moneyInInput = {
+    dateKey: "2026-12-24",
+    amount: 250.75,
+    note: "Additional operating funds",
+  };
+
+  await assert.rejects(
+    recordPumpAccountMoneyIn(moneyInInput, userId, "pump-account-before-opening"),
+    error => error instanceof AppError && error.status === 409,
+  );
+  await setPumpAccountOpeningBalance({
+    dateKey: "2026-12-01",
+    amount: 1000,
+    note: "Opening amount from account statement",
+  }, userId);
+  await setPumpAccountOpeningBalance({
+    dateKey: "2026-12-01",
+    amount: 1250,
+    note: "Corrected to verified account statement",
+  }, userId);
+  const first = await recordPumpAccountMoneyIn(moneyInInput, userId, "pump-account-money-in-test");
+  const duplicate = await recordPumpAccountMoneyIn(moneyInInput, userId, "pump-account-money-in-test");
+  assert.equal(first.duplicate, false);
+  assert.equal(duplicate.duplicate, true);
+
+  const snapshot = await getPumpAccountSnapshot();
+  const balance = await getPumpAccountBalance();
+  assert.equal(snapshot.openingBalance?.amountPaise, 125000);
+  assert.equal(snapshot.totalMoneyInPaise, 25075);
+  assert.equal(snapshot.currentBalancePaise, 150075);
+  assert.equal(snapshot.moneyInEntries.length, 1);
+  assert.equal(balance.openingBalance?.amountPaise, snapshot.openingBalance?.amountPaise);
+  assert.equal(balance.totalMoneyInPaise, snapshot.totalMoneyInPaise);
+  assert.equal(balance.currentBalancePaise, snapshot.currentBalancePaise);
+  assert.equal(await AuditLog.countDocuments({ recordType: "PumpAccountEntry" }), 3);
+});
+
+test("profit and loss values sold fuel, commission, expenses, and inventory loss without double-counting settlements", async t => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const dateKey = "2030-01-02";
+  const shortageDate = "2030-01-03";
+  t.after(async () => {
+    await DailyRecord.deleteMany({ dateKey: { $in: [dateKey, shortageDate] } });
+  });
+  await setFuelInventoryOpening({
+    dateKey: "2030-01-01",
+    MS: { litres: 100, value: 9000 },
+    HSD: { litres: 100, value: 8000 },
+    note: "Verified opening tank inventory",
+  }, userId);
+  await recordFuelPurchase({
+    fuelType: "MS",
+    dateKey,
+    supplierName: "P&L Test Supplier",
+    litres: 100,
+    buyingPrice: 110,
+    invoiceNumber: "PL-2030-01",
+  }, userId, "profit-loss-fuel-purchase-test");
+
+  const makeReading = (litres: number, sellingPrice: number) => ({
+    opening: 0,
+    closing: litres,
+    litresSold: litres,
+    sellingPrice,
+    totalSalesPaise: Math.round(litres * sellingPrice * 100),
+  });
+  const ms = makeReading(50, 120);
+  const hsd = makeReading(50, 100);
+  const supervisorId = new mongoose.Types.ObjectId();
+  await DailyRecord.create({
+    dateKey,
+    readings: { MS: ms, HSD: hsd },
+    dispenserReadings: [
+      { dispenserNumber: 1, fuelType: "MS", ...makeReading(25, 120) },
+      { dispenserNumber: 2, fuelType: "MS", ...makeReading(25, 120) },
+      { dispenserNumber: 1, fuelType: "HSD", ...makeReading(25, 100) },
+      { dispenserNumber: 2, fuelType: "HSD", ...makeReading(25, 100) },
+    ],
+    totalFuelSalesPaise: ms.totalSalesPaise + hsd.totalSalesPaise,
+    cashCollectionPaise: 0,
+    onlineCollectionPaise: ms.totalSalesPaise + hsd.totalSalesPaise,
+    collectionDifferencePaise: 0,
+    openingCounterCashPaise: 10000,
+    closingCounterCashPaise: 10000,
+    supervisorId,
+  });
+  await FuelStockCount.create({
+    fuelType: "MS",
+    dateKey,
+    bookLitres: 150,
+    physicalLitres: 140,
+    varianceLitres: -10,
+    reason: "Recorded tank dip loss",
+    createdBy: supervisorId,
+  });
+  await IndianOilTransaction.create([
+    {
+      entryType: "commission",
+      dateKey,
+      amountPaise: 50000,
+      paymentMode: "Bank Transfer",
+      referenceNumber: "PL-COMMISSION",
+      createdBy: supervisorId,
+    },
+    {
+      entryType: "payment",
+      dateKey,
+      amountPaise: 1000000,
+      paymentMode: "NEFT",
+      referenceNumber: "PL-SUPPLIER-PAYMENT",
+      createdBy: supervisorId,
+    },
+  ]);
+  await DailyExpense.create([
+    {
+      dateKey,
+      category: "maintenance",
+      description: "Pump maintenance",
+      amountPaise: 50000,
+      paidPaise: 50000,
+      outstandingPaise: 0,
+      advanceAppliedPaise: 0,
+      paymentMethod: "cash",
+      status: "closed",
+      createdBy: supervisorId,
+    },
+    {
+      dateKey,
+      category: "staff_advance",
+      description: "Advance to staff",
+      amountPaise: 30000,
+      paidPaise: 30000,
+      outstandingPaise: 0,
+      advanceAppliedPaise: 0,
+      paymentMethod: "cash",
+      employeeName: "P&L Test Staff",
+      status: "closed",
+      createdBy: supervisorId,
+    },
+  ]);
+  await SalaryRecord.create({
+    employeeName: "P&L Test Staff",
+    month: "2030-01",
+    salaryAmountPaise: 50000,
+    paidAmountPaise: 50000,
+    pendingAmountPaise: 0,
+    paymentMethod: "cash",
+    paymentDate: new Date("2030-01-02T12:00:00.000Z"),
+    createdBy: supervisorId,
+  });
+
+  const report = await getProfitLossReport(dateKey, dateKey);
+  assert.deepEqual(profitLossReportSchema.parse(report), report);
+  assert.equal(report.status, "ready");
+  assert.equal(report.sales.MS.revenuePaise, 600000);
+  assert.equal(report.sales.MS.costOfSalesPaise, 500000);
+  assert.equal(report.sales.MS.closingStockLitres, 140);
+  assert.equal(report.sales.MS.closingStockValuePaise, 1400000);
+  assert.equal(report.sales.HSD.costOfSalesPaise, 400000);
+  assert.equal(report.fuelPurchasesPaise, 1100000);
+  assert.equal(report.commissionIncomePaise, 50000);
+  assert.equal(report.supplierPaymentsPaise, 1000000);
+  assert.equal(report.fuelCostOfSalesPaise, 900000);
+  assert.equal(report.inventoryLossPaise, 100000);
+  assert.equal(report.operatingExpensesPaise, 50000);
+  assert.equal(report.salaryPaidPaise, 50000);
+  assert.equal(report.advancesExcludedPaise, 30000);
+  assert.equal(report.netProfitPaise, 50000);
+
+  await DailyRecord.create({
+    dateKey: shortageDate,
+    readings: { MS: makeReading(150, 120), HSD: makeReading(0, 100) },
+    dispenserReadings: [
+      { dispenserNumber: 1, fuelType: "MS", ...makeReading(75, 120) },
+      { dispenserNumber: 2, fuelType: "MS", ...makeReading(75, 120) },
+      { dispenserNumber: 1, fuelType: "HSD", ...makeReading(0, 100) },
+      { dispenserNumber: 2, fuelType: "HSD", ...makeReading(0, 100) },
+    ],
+    totalFuelSalesPaise: 1800000,
+    cashCollectionPaise: 0,
+    onlineCollectionPaise: 1800000,
+    collectionDifferencePaise: 0,
+    openingCounterCashPaise: 10000,
+    closingCounterCashPaise: 10000,
+    supervisorId,
+  });
+  const incompleteReport = await getProfitLossReport(shortageDate, shortageDate);
+  assert.deepEqual(profitLossReportSchema.parse(incompleteReport), incompleteReport);
+  assert.equal(incompleteReport.status, "inventory_incomplete");
+  assert.equal(incompleteReport.netProfitPaise, null);
+  assert.equal(incompleteReport.inventoryIssues.some(issue => issue.fuelType === "MS" && issue.litres === 10), true);
 });
 
 test("attendance only accepts existing employees", async () => {

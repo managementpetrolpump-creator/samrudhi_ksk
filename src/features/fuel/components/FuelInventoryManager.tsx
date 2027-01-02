@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { DipCalibrationPoint } from "@/lib/calculations";
-import { calculateLitresFromDip } from "@/lib/calculations";
-import type { FuelTankCalibrationInput, FuelType } from "@/features/fuel/schemas/inventory";
+import { calculateLitresFromDip, IOCL_20KL_TANK_CHART } from "@/lib/calculations";
+import { fuelTankCalibrationSchema, type FuelType } from "@/features/fuel/schemas/inventory";
 
 type Purchase = {
   _id: string;
@@ -28,18 +28,17 @@ type StockCount = {
 type TankCalibration = {
   fuelType: FuelType;
   points: DipCalibrationPoint[];
+  source: "custom" | "iocl-20kl-default";
 };
 
-const INITIAL_DIP_CM: Record<FuelType, string> = { MS: "18.5", HSD: "26.0" };
+const INITIAL_DIP_CM: Record<FuelType, string> = { MS: "", HSD: "" };
+const INITIAL_CALIBRATION_DRAFT = IOCL_20KL_TANK_CHART
+  .map(point => `${point.dipCm}=${point.litres}`)
+  .join("\n");
 const INITIAL_CALIBRATION_DRAFTS: Record<FuelType, string> = {
-  MS: "0=0\n18.5=124.5",
-  HSD: "0=0\n26=210.75",
+  MS: INITIAL_CALIBRATION_DRAFT,
+  HSD: INITIAL_CALIBRATION_DRAFT,
 };
-const KNOWN_DIP_READINGS: Record<FuelType, { dipCm: number; litres: number }> = {
-  MS: { dipCm: 18.5, litres: 124.5 },
-  HSD: { dipCm: 26, litres: 210.75 },
-};
-
 function todayDateKey() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
@@ -79,12 +78,18 @@ export default function FuelInventoryManager({
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [stockCounts, setStockCounts] = useState<StockCount[]>([]);
   const [calibrations, setCalibrations] = useState<Record<FuelType, DipCalibrationPoint[] | null>>({ MS: null, HSD: null });
+  const [calibrationSources, setCalibrationSources] = useState<Record<FuelType, TankCalibration["source"]>>({
+    MS: "iocl-20kl-default",
+    HSD: "iocl-20kl-default",
+  });
   const [calibrationDrafts, setCalibrationDrafts] = useState(INITIAL_CALIBRATION_DRAFTS);
+  const [calibrationEditorOpen, setCalibrationEditorOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const purchaseKey = useRef<string | null>(null);
   const countKey = useRef<string | null>(null);
+  const initialInventoryLoaded = useRef(false);
 
   useEffect(() => {
     void refreshInventory();
@@ -109,11 +114,24 @@ export default function FuelInventoryManager({
       setStock(purchaseData.stock);
       setBuyingRates(purchaseData.buyingPrice);
       setStockCounts(countData.stockCounts);
-      const nextCalibrations: Record<FuelType, DipCalibrationPoint[] | null> = { MS: null, HSD: null };
+      const nextCalibrations: Record<FuelType, DipCalibrationPoint[] | null> = {
+        MS: IOCL_20KL_TANK_CHART,
+        HSD: IOCL_20KL_TANK_CHART,
+      };
+      const nextCalibrationSources: Record<FuelType, TankCalibration["source"]> = {
+        MS: "iocl-20kl-default",
+        HSD: "iocl-20kl-default",
+      };
       for (const calibration of calibrationData.calibrations as TankCalibration[]) {
         nextCalibrations[calibration.fuelType] = calibration.points;
+        nextCalibrationSources[calibration.fuelType] = calibration.source;
       }
       setCalibrations(nextCalibrations);
+      setCalibrationSources(nextCalibrationSources);
+      if (!initialInventoryLoaded.current) {
+        setCalibrationEditorOpen(!nextCalibrations.MS || !nextCalibrations.HSD);
+        initialInventoryLoaded.current = true;
+      }
       setCalibrationDrafts({
         MS: nextCalibrations.MS?.map(point => `${point.dipCm}=${point.litres}`).join("\n") || INITIAL_CALIBRATION_DRAFTS.MS,
         HSD: nextCalibrations.HSD?.map(point => `${point.dipCm}=${point.litres}`).join("\n") || INITIAL_CALIBRATION_DRAFTS.HSD,
@@ -167,11 +185,7 @@ export default function FuelInventoryManager({
   function getDipEstimate(type: FuelType) {
     if (!dipCm[type].trim()) return null;
     const points = calibrations[type];
-    if (!points) {
-      return Number(dipCm[type]) === KNOWN_DIP_READINGS[type].dipCm
-        ? KNOWN_DIP_READINGS[type].litres
-        : null;
-    }
+    if (!points) return null;
     try {
       return calculateLitresFromDip(points, Number(dipCm[type]));
     } catch {
@@ -185,7 +199,7 @@ export default function FuelInventoryManager({
     setError("");
     const measuredDipCm = Number(dipCm[type]);
     if (!calibrations[type]) {
-      setError(`Save the official ${type} tank dip chart before recording a measurement.`);
+      setError(`The ${type} dip chart is still loading. Try again in a moment.`);
       return;
     }
     if (getDipEstimate(type) === null) {
@@ -231,24 +245,33 @@ export default function FuelInventoryManager({
     for (const [index, line] of calibrationDrafts[type].split(/\r?\n/).entries()) {
       const trimmed = line.trim();
       if (!trimmed) continue;
-      const match = /^(\d+(?:\.\d+)?)\s*=\s*(\d+(?:\.\d+)?)$/.exec(trimmed);
+      const match = /^(\d+(?:\.\d+)?)(?:\s*=\s*|\s*,\s*|\s+)(\d+(?:\.\d+)?)$/.exec(trimmed);
       if (!match) {
-        setError(`Calibration line ${index + 1} must use dip_cm=litres (for example 18.5=124.5).`);
+        setError(`Chart line ${index + 1} must contain dip cm and litres, such as 18.5=124.5 or two tab-separated values.`);
         return;
       }
       points.push({ dipCm: Number(match[1]), litres: Number(match[2]) });
     }
+    if (points.length < 3) {
+      setError(`Add at least three ${type} chart points: 0=0, an intermediate reading, and the full-tank reading.`);
+      return;
+    }
+    const parsedInput = fuelTankCalibrationSchema.safeParse({ fuelType: type, points });
+    if (!parsedInput.success) {
+      setError(parsedInput.error.issues[0]?.message || "Enter at least three valid, ordered chart points, including the full-tank point.");
+      return;
+    }
     setLoading(true);
     try {
-      const input: FuelTankCalibrationInput = { fuelType: type, points };
       const response = await fetch("/api/fuel-calibrations", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify(parsedInput.data),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not save tank calibration.");
       setCalibrations(current => ({ ...current, [type]: data.calibration.points }));
+      setCalibrationSources(current => ({ ...current, [type]: "custom" }));
       setMessage(`${type} dip chart saved with ${data.calibration.points.length} calibration points.`);
       await refreshInventory();
     } catch (saveError) {
@@ -318,7 +341,7 @@ export default function FuelInventoryManager({
         <section className="app-card overflow-hidden">
           <div className="bg-[#062b70] px-5 py-4 text-white">
             <h3 className="font-bold">Tank Stock &amp; Dip Measurement</h3>
-            <p className="mt-1 text-xs text-blue-100">Measure the tank dip; litres are calculated from the saved tank calibration chart.</p>
+            <p className="mt-1 text-xs text-blue-100">Enter the dip in centimetres; litres update using the provided IOCL 20 KL chart.</p>
           </div>
           <div className="space-y-4 p-5">
             <label className="field-label">Measurement date
@@ -328,6 +351,7 @@ export default function FuelInventoryManager({
               {(["MS", "HSD"] as const).map(type => {
                 const estimate = getDipEstimate(type);
                 const chart = calibrations[type];
+                const estimatedVariance = estimate === null ? null : Math.round((estimate - stock[type]) * 1000) / 1000;
                 const isPetrol = type === "MS";
                 return (
                   <form
@@ -335,11 +359,14 @@ export default function FuelInventoryManager({
                     onSubmit={event => void submitCount(event, type)}
                     className="overflow-hidden rounded-xl border border-slate-200"
                   >
-                    <div className={`px-4 py-3 font-bold text-white ${isPetrol ? "bg-orange-500" : "bg-blue-600"}`}>
-                      {isPetrol ? "Petrol (MS)" : "Diesel (HSD)"}
+                    <div className={`flex items-center justify-between gap-2 px-4 py-3 font-bold text-white ${isPetrol ? "bg-orange-500" : "bg-blue-600"}`}>
+                      <span>{isPetrol ? "Petrol (MS)" : "Diesel (HSD)"}</span>
+                      <span className="rounded-full bg-white/20 px-2 py-1 text-[10px] font-semibold">
+                        {chart ? calibrationSources[type] === "custom" ? "Custom chart" : "IOCL 20 KL chart" : "Loading chart"}
+                      </span>
                     </div>
                     <div className="space-y-4 p-4">
-                      <label className="field-label">Current level (cm)
+                      <label className="field-label">Measured dip (cm)
                         <input
                           required
                           type="number"
@@ -350,18 +377,21 @@ export default function FuelInventoryManager({
                           onChange={event => setDipCm(current => ({ ...current, [type]: event.target.value }))}
                           className="mt-2 w-full"
                         />
+                        <span className="mt-1 block text-xs font-normal text-slate-500">Litres update as you change this value.</span>
                       </label>
                       <div className="rounded-lg bg-slate-50 p-3">
-                        <p className="text-xs text-slate-500">Estimated stock from dip chart</p>
-                        <p className="mt-1 text-xl font-bold">
+                        <p className="text-xs text-slate-500">Estimated physical stock</p>
+                        <p aria-live="polite" className="mt-1 text-xl font-bold">
                           {estimate === null
-                            ? calibrations[type] ? "Dip outside calibrated range" : "Calibration required"
+                            ? dipCm[type].trim() ? "Dip outside chart range" : "Enter measured dip"
                             : `${estimate.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} L`}
                         </p>
-                        {!chart && estimate !== null && (
-                          <p className="mt-1 text-xs text-amber-800">Provided reference reading only; save the full chart to calculate other levels.</p>
+                        <p className="mt-2 text-xs text-slate-500">Current book stock: {formatLitres(stock[type])} L</p>
+                        {estimatedVariance !== null && (
+                          <p className={`mt-1 text-xs font-semibold ${estimatedVariance < 0 ? "text-red-700" : estimatedVariance > 0 ? "text-green-700" : "text-slate-500"}`}>
+                            Estimated variance: {estimatedVariance > 0 ? "+" : ""}{formatLitres(estimatedVariance)} L
+                          </p>
                         )}
-                        <p className="mt-2 text-xs text-slate-500">Book stock: {formatLitres(stock[type])} L</p>
                         {chart && (
                           <p className="mt-1 text-xs text-slate-500">
                             Chart capacity: {formatLitres(chart[chart.length - 1].litres)} L
@@ -369,9 +399,9 @@ export default function FuelInventoryManager({
                           </p>
                         )}
                       </div>
-                      <label className="field-label">Count note
+                      <label className="field-label">Count note (required)
                         <input
-                          required
+                          aria-required="true"
                           maxLength={500}
                           value={countReasons[type]}
                           onChange={event => setCountReasons(current => ({ ...current, [type]: event.target.value }))}
@@ -379,7 +409,7 @@ export default function FuelInventoryManager({
                           className="mt-2 w-full"
                         />
                       </label>
-                      <button disabled={loading || !calibrations[type] || estimate === null} className="primary-button w-full">
+                      <button disabled={loading || estimate === null} className="primary-button w-full">
                         {loading ? "Saving..." : "Save dip count"}
                       </button>
                     </div>
@@ -388,37 +418,49 @@ export default function FuelInventoryManager({
               })}
             </div>
             <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-900">
-              Image readings are prefilled: Petrol 18.5 cm = 124.50 L and Diesel 26 cm = 210.75 L. These exact readings are shown as references; recording other levels requires the owner&apos;s official chart.
+              The provided IOCL 20 KL chart is ready for both fuels. Enter a dip to see the calculated litres, then add a note and save to reconcile stock.
             </p>
             {canManageCalibration ? (
-              <details className="rounded-lg border border-slate-200 p-4">
-                <summary className="cursor-pointer font-semibold">Configure official tank dip charts</summary>
-                <p className="mt-2 text-xs text-slate-500">
-                  Enter one chart point per line as <code>dip_cm=litres</code>. Include 0=0, intermediate chart points, and the full-tank point. More chart points give more accurate interpolation.
-                </p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {(["MS", "HSD"] as const).map(type => (
-                    <form key={type} onSubmit={event => void saveCalibration(event, type)} className="space-y-3">
-                      <label className="field-label">{type === "MS" ? "Petrol (MS)" : "Diesel (HSD)"} calibration points
-                        <textarea
-                          required
-                          rows={7}
-                          value={calibrationDrafts[type]}
-                          onChange={event => setCalibrationDrafts(current => ({ ...current, [type]: event.target.value }))}
-                          className="mt-2 w-full font-mono text-sm"
-                          placeholder={"0=0\n18.5=124.5\n..."}
-                        />
-                      </label>
-                      <button disabled={loading} className="primary-button w-full">
-                        {loading ? "Saving..." : `Save ${type} chart`}
-                      </button>
-                    </form>
-                  ))}
-                </div>
-              </details>
+              <div className="rounded-lg border border-slate-200 p-4">
+                <button
+                  type="button"
+                  aria-expanded={calibrationEditorOpen}
+                  onClick={() => setCalibrationEditorOpen(open => !open)}
+                  className="flex w-full items-center justify-between gap-3 text-left font-semibold"
+                >
+                  <span>{calibrationEditorOpen ? "Hide tank chart setup" : "Set up or edit tank charts"}</span>
+                  <span aria-hidden="true">{calibrationEditorOpen ? "−" : "+"}</span>
+                </button>
+                {calibrationEditorOpen && (
+                  <>
+                    <p className="mt-2 text-xs text-slate-600">
+                      The provided IOCL 20 KL chart is loaded for both fuels. Replace it only if a tank uses a different official chart. To replace it, paste two spreadsheet data columns without headers, or enter <code>dip_cm=litres</code> per line.
+                    </p>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      {(["MS", "HSD"] as const).map(type => (
+                        <form key={type} onSubmit={event => void saveCalibration(event, type)} className="space-y-3">
+                          <label className="field-label">{type === "MS" ? "Petrol (MS)" : "Diesel (HSD)"} chart points
+                            <textarea
+                              required
+                              rows={7}
+                              value={calibrationDrafts[type]}
+                              onChange={event => setCalibrationDrafts(current => ({ ...current, [type]: event.target.value }))}
+                              className="mt-2 w-full font-mono text-sm"
+                              placeholder={"0=0\n10=250\n20=700\n..."}
+                            />
+                          </label>
+                          <button disabled={loading} className="primary-button w-full">
+                            {loading ? "Saving..." : `Save ${type} chart`}
+                          </button>
+                        </form>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             ) : (!calibrations.MS || !calibrations.HSD) && (
               <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-                Ask the owner to configure the missing tank dip chart before recording accurate dip counts.
+                Ask an owner or supervisor to configure the missing tank dip chart before recording accurate dip counts.
               </p>
             )}
           </div>

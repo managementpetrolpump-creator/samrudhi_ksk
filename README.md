@@ -46,7 +46,7 @@ Keep route handlers focused on HTTP concerns, feature UI and schemas together in
    npm ci
    ```
 
-2. Copy `.env.example` to `.env.local` and configure `MONGODB_URI`, `JWT_SECRET`, owner credentials, and the actual opening balances. Use a unique random `JWT_SECRET` with at least 32 characters.
+2. Copy `.env.example` to `.env.local` and configure `MONGODB_URI`, `JWT_SECRET`, owner credentials, Owner/Supervisor mobile login numbers, and the actual opening balances. Keep each mobile number matched to its role and use the existing database password for that account. Use a unique random `JWT_SECRET` with at least 32 characters.
 3. If you need a temporary local database, start it in a separate terminal with `npm run start-local-mongo`, then set `MONGODB_URI` to the URI it prints. It starts a single-node replica set for transaction support, but its data is in-memory and is lost when the process stops; do not use it for production.
 4. Create the initial owner and pump settings:
 
@@ -61,7 +61,7 @@ Keep route handlers focused on HTTP concerns, feature UI and schemas together in
    npm run dev
    ```
 
-6. Open `http://localhost:3000`. The root route redirects to `/owner/login`; the login screen also allows switching to Supervisor Login. `/supervisor/login` is available directly.
+6. Open `http://localhost:3000`. The root route redirects to `/owner/login`; sign in with the configured mobile number and the existing password for the selected Owner or Supervisor account. The login screen allows switching roles, and `/supervisor/login` is available directly.
 
 ## Quality checks and production build
 
@@ -76,15 +76,36 @@ npm start
 
 `npm run check` runs lint, TypeScript checking, unit tests, and MongoDB replica-set integration tests. `npm run build` creates the optimized Next.js production build. Set production environment variables in the hosting platform and use HTTPS; secure auth cookies are enabled automatically in production unless explicitly overridden.
 
+## Android APK
+
+The Android app is a secure WebView shell for the deployed application; the Next.js server and MongoDB remain hosted and must be reachable over HTTPS. The default build points to `https://samrudhi-ksk.vercel.app/`, whose `/api/health` endpoint must report `{"status":"ok"}` before use.
+
+1. Install Android Studio with Android SDK Platform 35 and a supported JDK (17 or later).
+2. From the `android` directory, build the debug APK:
+
+   ```sh
+   .\gradlew.bat assembleDebug
+   ```
+
+   The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+3. To build for a different HTTPS deployment, pass its URL:
+
+   ```sh
+   .\gradlew.bat assembleDebug -PappUrl=https://your-production-domain/
+   ```
+
+The shell keeps navigation on the configured deployment inside the app, opens external HTTPS links in the browser, retains WebView cookies for login sessions, and provides a retry screen when the server cannot be reached. Debug APKs are signed with a development key and are not suitable for Play Store release; configure a private release signing key before distributing a release build. Do not put database credentials or application secrets in the Android project.
+
 ## Application boundaries
 
 - Owner routes and owner-only API operations require an Owner session.
 - Supervisors can enter daily records and deposits and manage salary records; Owner-only operations remain restricted to the Owner.
 - Daily-record and deposit APIs validate input and calculate money on the server in integer paise.
-- Daily closing and deposits use MongoDB transactions; authentication limits failed attempts per username/role.
+- Daily closing and deposits use MongoDB transactions; authentication limits failed attempts per login identifier/role.
 - `GET /api/health` checks for a transaction-capable MongoDB deployment and can be used as a hosting-platform readiness endpoint.
-- Fuel prices are manually managed. Stock is not shown as a fabricated estimate.
-- Fuel Management records bulk deliveries by fuel type, supplier, litres and buying rate; received fuel increases available stock. Daily meter readings deduct litres sold. Tank dip readings are converted through owner-configured calibration charts, with out-of-range measurements rejected; dip counts and variances are recorded in Audit History.
+- Owners and supervisors can manage per-litre fuel buying and selling prices. Stock is not shown as a fabricated estimate.
+- Fuel Management records bulk deliveries by fuel type, supplier, litres and buying rate; received fuel increases available stock. Daily meter readings deduct litres sold. Tank dips use the supplied IOCL 20 KL calibration for both fuels by default; owners and supervisors can save custom charts, with dip readings interpolated between adjacent points and out-of-range measurements rejected. Dip counts and variances are recorded in Audit History.
+- The Fuel Sales & Indian Oil Accounts page shows daily retail sales, a separate pump-account opening balance and money-in ledger, and the Indian Oil supplier ledger. Pump-account funds, retail sales, supplier payments, and commission credits remain separate; pump-account changes are audited.
 - Online collections are tracked separately and do not affect counter cash.
 
 ## Production deployment checklist
@@ -102,13 +123,16 @@ npm start
    - `OWNER_NAME`
    - `OWNER_USERNAME`
    - `OWNER_PASSWORD`
+   - `OWNER_LOGIN_PHONE`
+   - `SUPERVISOR_LOGIN_PHONE`
+   - `SUPERVISOR_USERNAME` (defaults to the supervisor mobile number)
    - `INITIAL_MS_READING`
    - `INITIAL_HSD_READING`
    - `INITIAL_COUNTER_CASH`
 4. Deploy, open `/api/health`, and confirm it reports a healthy transaction-capable database.
 5. Create the owner with the deployment command or a one-time secure setup environment. Do not run the demo seed script against a live database.
 
-The repository's demo OTP behavior is disabled unless `DEMO_LOGIN_ENABLED=true`. Never enable it on a public production deployment.
+The login screen uses the configured Owner or Supervisor mobile number and that account's existing database password. Demo OTP authentication is retained for local testing only, is disabled unless `DEMO_LOGIN_ENABLED=true`, and must never be enabled on a public production deployment. The APK displays the same hosted login page and does not have separate credentials.
 
 This repository is structured for maintainable deployment, but it is not a certified accounting product. Before using it for live financial records:
 
@@ -127,6 +151,7 @@ This repository is structured for maintainable deployment, but it is not a certi
 - `/supervisor/daily-entry`, `/supervisor/deposits`
 - `/owner/daily-records`, `/owner/meter-readings`, `/owner/deposits`
 - `/owner/cashbook`, `/supervisor/cashbook`
+- Indian Oil payment and separate commission-credit history is available in Cashbook & Accounts for Owners and Supervisors.
 - `/owner/fuel-management`, `/owner/stock`, `/supervisor/fuel-management`, `/supervisor/stock`
 - `/owner/employees`, `/supervisor/employees`
 - `/owner/salaries` (Owner only)

@@ -11,3 +11,5 @@ build
 coverage
 
 .vercel
+android/.gradle
+android/local.properties

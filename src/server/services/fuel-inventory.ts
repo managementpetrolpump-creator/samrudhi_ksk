@@ -7,7 +7,7 @@ import type {
 } from "@/features/fuel/schemas/inventory";
 import { AppError, isDuplicateKeyError } from "@/server/errors";
 import { withMongoTransaction } from "@/server/db/transaction";
-import { calculateLitresFromDip } from "@/lib/calculations";
+import { calculateLitresFromDip, IOCL_20KL_TANK_CHART } from "@/lib/calculations";
 import AuditLog from "@/server/models/AuditLog";
 import FuelPurchase from "@/server/models/FuelPurchase";
 import FuelStockCount from "@/server/models/FuelStockCount";
@@ -128,12 +128,10 @@ export async function recordFuelStockCount(input: FuelStockCountInput, userId: s
       }
 
       const calibration = await FuelTankCalibration.findOne({ fuelType: input.fuelType }).session(session);
-      if (!calibration) {
-        throw new AppError(`Configure the ${input.fuelType} tank dip chart before recording a dip count.`, 409);
-      }
+      const chartPoints = calibration?.points ?? IOCL_20KL_TANK_CHART;
       let physicalLitres: number;
       try {
-        physicalLitres = calculateLitresFromDip(calibration.points, dipCm);
+        physicalLitres = calculateLitresFromDip(chartPoints, dipCm);
       } catch (error) {
         throw new AppError(error instanceof Error ? error.message : "Dip measurement is outside the calibration chart.", 400);
       }
@@ -186,7 +184,7 @@ export async function recordFuelStockCount(input: FuelStockCountInput, userId: s
 }
 
 export async function saveFuelTankCalibration(input: FuelTankCalibrationInput, userId: string) {
-  if (!mongoose.Types.ObjectId.isValid(userId)) throw new AppError("Invalid owner account.", 403);
+  if (!mongoose.Types.ObjectId.isValid(userId)) throw new AppError("Invalid staff account.", 403);
 
   return withMongoTransaction(async session => {
     let calibration = await FuelTankCalibration.findOne({ fuelType: input.fuelType }).session(session);

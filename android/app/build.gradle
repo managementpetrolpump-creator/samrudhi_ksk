@@ -1,0 +1,33 @@
+plugins {
+    id "com.android.application"
+}
+
+def appUrl = providers.gradleProperty("appUrl").getOrElse("https://samrudhi-ksk.vercel.app/")
+def appUri = URI.create(appUrl)
+if (appUri.scheme != "https" || appUri.host == null || appUri.userInfo != null || (appUri.port != -1 && appUri.port != 443)) {
+    throw new GradleException("appUrl must be an HTTPS URL without credentials or a non-standard port.")
+}
+
+android {
+    namespace "com.samrudhi.ksk"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.samrudhi.ksk"
+        minSdk 23
+        targetSdk 35
+        versionCode 4
+        versionName "1.1.2"
+        buildConfigField "String", "APP_URL", "\"${appUrl}\""
+        buildConfigField "String", "APP_HOST", "\"${appUri.host}\""
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}

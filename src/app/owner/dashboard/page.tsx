@@ -13,6 +13,7 @@ import DashboardBanner from "@/features/dashboard/components/DashboardBanner";
 import DailyExpense from "@/server/models/DailyExpense";
 import Party from "@/server/models/Party";
 import PartyPayment from "@/server/models/PartyPayment";
+import IndianOilDashboardSummary from "@/features/indian-oil/components/IndianOilDashboardSummary";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,7 @@ export default async function OwnerDashboard() {
     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
       {[["Today's Expenses", money(partyMetrics.todayExpensePaise / 100)],["Monthly Expenses", money(partyMetrics.monthlyExpensePaise / 100)],["Party Outstanding", money(partyMetrics.totalOutstandingPaise / 100)],["Available Advances", money(partyMetrics.totalAdvancePaise / 100)],["Payments Received", money(partyMetrics.paymentsPaise / 100)],["Pending Parties", String(partyMetrics.pending)],["Settled Parties", String(partyMetrics.settled)]].map(([label, value]) => <section key={label} className="app-card px-3 py-3"><p className="text-[11px] font-bold text-slate-400">{label}</p><p className="mt-1 text-base font-black text-slate-800">{value}</p></section>)}
     </div>
+    <IndianOilDashboardSummary href="/owner/cashbook#indian-oil-account" />
     <div className="mt-5 grid gap-5 xl:grid-cols-[1.05fr_1.05fr_.8fr]">
       <section className="app-card p-4">
         <h2 className="font-bold text-slate-800">Fuel Meter Overview</h2>

@@ -2,20 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/server/db/mongodb";
 import { fuelTankCalibrationSchema } from "@/features/fuel/schemas/inventory";
 import { AppError } from "@/server/errors";
+import { IOCL_20KL_TANK_CHART } from "@/lib/calculations";
 import FuelTankCalibration from "@/server/models/FuelTankCalibration";
-import { apiRequireRole, apiRequireStaff } from "@/server/permissions";
+import { apiRequireStaff } from "@/server/permissions";
 import { saveFuelTankCalibration } from "@/server/services/fuel-inventory";
 
 export async function GET() {
   const access = await apiRequireStaff();
   if (access.response) return access.response;
   await connectDB();
-  const calibrations = await FuelTankCalibration.find().select("fuelType points updatedAt").lean();
+  const savedCalibrations = await FuelTankCalibration.find().select("fuelType points updatedAt").lean();
+  const savedByFuelType = new Map(savedCalibrations.map(calibration => [calibration.fuelType, calibration]));
+  const calibrations = (["MS", "HSD"] as const).map(fuelType => {
+    const saved = savedByFuelType.get(fuelType);
+    return saved
+      ? { ...saved, source: "custom" as const }
+      : { fuelType, points: IOCL_20KL_TANK_CHART, source: "iocl-20kl-default" as const };
+  });
   return NextResponse.json({ calibrations });
 }
 
 export async function PUT(request: NextRequest) {
-  const access = await apiRequireRole("owner");
+  const access = await apiRequireStaff();
   if (access.response) return access.response;
   try {
     const parsed = fuelTankCalibrationSchema.safeParse(await request.json());

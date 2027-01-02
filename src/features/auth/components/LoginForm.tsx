@@ -8,9 +8,7 @@ import { Fuel, KeyRound, Phone } from "lucide-react";
 export default function LoginForm({ role }: { role: "owner" | "supervisor" }) {
   const router = useRouter();
   const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [step, setStep] = useState<"credentials" | "otp">("credentials");
-  const [otpHint, setOtpHint] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -22,20 +20,11 @@ export default function LoginForm({ role }: { role: "owner" | "supervisor" }) {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(step === "otp"
-          ? { step: "otp", phone, otp, role }
-          : { step: "credentials", phone, role }),
+        body: JSON.stringify({ phone, password, role }),
       });
       const data = await response.json();
       if (!response.ok) {
         setError(data.message || "Login failed");
-        return;
-      }
-      if (data.otpRequired) {
-        setStep("otp");
-        setOtpHint(data.otpHint || "");
-        setOtp("");
-        setError("");
         return;
       }
       router.replace(data.redirectUrl);
@@ -83,56 +72,40 @@ export default function LoginForm({ role }: { role: "owner" | "supervisor" }) {
             <h1 className="mt-1 text-[22px] font-extrabold leading-tight tracking-tight text-[#064c2d] min-[900px]:text-[26px]">Samrudhi KSK</h1>
             <p className="text-[11px] font-semibold text-slate-600">Petrol Pump Management</p>
             <h2 className="mt-4 text-base font-bold text-slate-900 min-[900px]:mt-6 min-[900px]:text-xl">Welcome Back!</h2>
-            <p className="mt-0.5 text-[11px] text-slate-500">Sign in to continue</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">Sign in with your mobile number and password</p>
           </div>
 
           <form onSubmit={submit} className="mt-3 space-y-2 min-[900px]:mt-5 min-[900px]:space-y-3">
-            {step === "credentials" ? (
-              <label className="relative block">
-                <span className="sr-only">Mobile number</span>
-                <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#356951]" />
-                <input
-                  required
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  pattern="(\+91)?[0-9]{10,12}"
-                  maxLength={13}
-                  value={phone}
-                  onChange={event => setPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
-                  className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 shadow-sm placeholder:text-slate-500 focus:border-[#07864a] focus:outline-none focus:ring-2 focus:ring-[#07864a]/15 min-[900px]:rounded-lg min-[900px]:py-3 min-[900px]:text-sm"
-                  placeholder="Mobile number"
-                />
-              </label>
-            ) : (
-              <>
-                <div className="rounded-md border border-[#b8dcc6] bg-[#eff9f2] px-3 py-2 text-xs text-[#07552f]">
-                  <p>OTP sent to <strong>{phone}</strong></p>
-                  {otpHint && <p className="mt-0.5 font-semibold">Demo OTP: {otpHint}</p>}
-                </div>
-                <label className="relative block">
-                  <span className="sr-only">6-digit OTP</span>
-                  <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#356951]" />
-                  <input
-                    required
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    value={otp}
-                    onChange={event => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                    className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-center text-sm tracking-[0.35em] text-slate-800 shadow-sm placeholder:text-slate-500 focus:border-[#07864a] focus:outline-none focus:ring-2 focus:ring-[#07864a]/15 min-[900px]:rounded-lg min-[900px]:py-3"
-                    placeholder="------"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => { setStep("credentials"); setOtp(""); setOtpHint(""); setError(""); }}
-                  className="w-full text-center text-[11px] font-semibold text-[#07552f] underline-offset-2 hover:underline"
-                >
-                  Change mobile number
-                </button>
-              </>
-            )}
+            <label className="relative block">
+              <span className="sr-only">Mobile number</span>
+              <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#356951]" />
+              <input
+                required
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                pattern="(\+?91)?[6-9]\d{9}"
+                maxLength={13}
+                value={phone}
+                onChange={event => setPhone(event.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "").slice(0, 13))}
+                className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 shadow-sm placeholder:text-slate-500 focus:border-[#07864a] focus:outline-none focus:ring-2 focus:ring-[#07864a]/15 min-[900px]:rounded-lg min-[900px]:py-3 min-[900px]:text-sm"
+                placeholder="Mobile number (+91 optional)"
+              />
+            </label>
+            <label className="relative block">
+              <span className="sr-only">Enter password</span>
+              <KeyRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#356951]" />
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                maxLength={128}
+                value={password}
+                onChange={event => setPassword(event.target.value)}
+                className="w-full rounded-md border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-800 shadow-sm placeholder:text-slate-500 focus:border-[#07864a] focus:outline-none focus:ring-2 focus:ring-[#07864a]/15 min-[900px]:rounded-lg min-[900px]:py-3 min-[900px]:text-sm"
+                placeholder="Enter password"
+              />
+            </label>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
               {(["owner", "supervisor"] as const).map(item => (
@@ -141,9 +114,6 @@ export default function LoginForm({ role }: { role: "owner" | "supervisor" }) {
                   type="button"
                   aria-pressed={role === item}
                   onClick={() => {
-                    setStep("credentials");
-                    setOtp("");
-                    setOtpHint("");
                     setError("");
                     router.push(`/${item}/login`);
                   }}
@@ -160,7 +130,7 @@ export default function LoginForm({ role }: { role: "owner" | "supervisor" }) {
 
             {error && <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
             <button disabled={loading} className="w-full rounded-md bg-gradient-to-b from-[#087b44] to-[#00552e] py-2 text-xs font-bold text-white shadow-sm transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 min-[900px]:rounded-lg min-[900px]:py-3 min-[900px]:text-sm">
-              {loading ? "Please wait..." : step === "otp" ? "Verify OTP" : "Get OTP"}
+              {loading ? "Please wait..." : "Sign in"}
             </button>
           </form>
           </div>

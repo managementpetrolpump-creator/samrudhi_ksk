@@ -2,13 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import connectDB from "@/server/db/mongodb";
 import { apiRequireStaff } from "@/server/permissions";
-import { getSession } from "@/server/auth";
 import PumpSettings from "@/server/models/PumpSettings";
 
 export async function GET() {
+  const access = await apiRequireStaff();
+  if (access.response) return access.response;
   await connectDB();
-  const user = await getSession();
-  if (!user) return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   const settings = await PumpSettings.findOne({ key: "main" });
   return NextResponse.json({
     MS: settings?.msPricePaise ? settings.msPricePaise / 100 : 0,

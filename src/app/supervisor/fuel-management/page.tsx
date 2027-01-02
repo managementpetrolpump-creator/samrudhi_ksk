@@ -26,7 +26,7 @@ export default async function SupervisorFuelPage() {
         initialHSDStock={settings?.hsdStockLitres ?? 0}
         initialMSBuyingPrice={(settings?.msBuyingPricePaise ?? 0) / 100}
         initialHSDBuyingPrice={(settings?.hsdBuyingPricePaise ?? 0) / 100}
-        canManageCalibration={false}
+        canManageCalibration
       />
     </DashboardShell>
   );

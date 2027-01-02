@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  Banknote, BarChart3, ChevronLeft, CircleDollarSign,
+  Banknote, BarChart3, ChevronLeft,
   ClipboardList, Droplets, Fuel, Gauge, History, LayoutDashboard, Landmark,
   Menu, PackageSearch, ReceiptText, Settings, UserCircle, Users, X,
 } from "lucide-react";
@@ -15,7 +15,7 @@ const ownerLinks = [
   ["Fuel Management", "/owner/fuel-management", Fuel],
   ["Meter Readings", "/owner/meter-readings", Gauge],
   ["Daily Records", "/owner/daily-records", ClipboardList],
-  ["Cashbook & Accounts", "/owner/cashbook", Banknote],
+  ["Fuel Sales & Indian Oil", "/owner/cashbook", Banknote],
   ["Expenses & Parties", "/owner/expenses", ReceiptText],
   ["Bank Deposits", "/owner/deposits", Landmark],
   ["Stock & Price", "/owner/stock", PackageSearch],
@@ -29,9 +29,8 @@ const ownerLinks = [
 const supervisorLinks = [
   ["Dashboard", "/supervisor/dashboard", LayoutDashboard],
   ["Daily Entry", "/supervisor/daily-entry", ClipboardList],
-  ["Fuel Sales", "/supervisor/cashbook", Droplets],
+  ["Fuel Sales & Indian Oil", "/supervisor/cashbook", Droplets],
   ["Fuel Price", "/supervisor/fuel-management", Fuel],
-  ["Collections", "/supervisor/cashbook", CircleDollarSign],
   ["Bank Deposits", "/supervisor/deposits", Landmark],
   ["Expenses", "/supervisor/expenses", ReceiptText],
   ["Staff Management", "/supervisor/staff", Users],
